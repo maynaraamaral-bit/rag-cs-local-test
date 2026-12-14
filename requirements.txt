@@ -1,0 +1,9 @@
+# Passo 4 (extração e carga no banco)
+psycopg[binary]>=3.2
+beautifulsoup4>=4.12
+lxml>=5.0
+python-dotenv>=1.0
+
+# Passo 5 (vetores). O PyTorch versão CPU é instalado à parte, ANTES desta lista:
+#   .\.venv\Scripts\python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+sentence-transformers>=3.0

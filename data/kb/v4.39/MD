@@ -1,0 +1,11 @@
+---
+title: JEM | Customer Services Knowledge Base
+credentials: shared
+connectors: []
+---
+
+# JEM | Customer Services Knowledge Base
+
+Base de conhecimento oficial do Customer Services (FAQ), versão v4.39 — procedimentos, políticas, fluxos e termos operacionais, com busca e Quick Decision Guide.
+
+Dashboard estático: todo o conteúdo está no layout HTML e não há datasets dinâmicos (sem botão Atualizar). Para atualizar, suba o novo HTML a cada versão da base.

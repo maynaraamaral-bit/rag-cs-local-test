@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guia — RAG - CS - LOCAL TEST</title>
+<meta name="claude:search" content="Guia passo a passo de um teste local de RAG (busca e resposta por IA) sobre a base de conhecimento do Customer Services. Explica Postgres, pgvector, vetores bge-m3, busca, régua de 50 perguntas e o gerador Llama 3.1 8B no Ollama, com os códigos Python e SQL comentados linha a linha e os comandos de PowerShell para rodar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #06222e);
+  --ink: light-dark(#06222e, #e4f3f8);
+  --muted: light-dark(#38545f, #a7c3ce);
+  --band: light-dark(#dff1f7, #0b3445);
+  --box: light-dark(#ffffff, #0a2d3b);
+  --line: light-dark(#a9d3e1, #24566a);
+  --accent: #ff2e7e;
+  --accent-ink: light-dark(#b8004a, #ff7aa9);
+  --code-bg: #041b25;
+  --code-ink: #e4f3f8;
+  --ok: light-dark(#0b6b3a, #7fdca4);
+}
+html[data-theme="dark"]{ color-scheme: dark; }
+html[data-theme="light"]{ color-scheme: light; }
+*{ box-sizing: border-box; min-width: 0; }
+html{ scroll-behavior: smooth; }
+body{ margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 17px/1.65 Inter, "Segoe UI", system-ui, -apple-system, sans-serif; }
+img{ max-width: 100%; }
+a{ color: inherit; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+h1,h2,h3{ font-family: "Space Grotesk", "Segoe UI", system-ui, sans-serif; font-weight: 500; line-height: 1.15; }
+h1{ font-size: clamp(34px, 6vw, 52px); margin: 0 0 14px; letter-spacing: -0.01em; }
+h2{ font-size: clamp(32px, 4.4vw, 40px); margin: 0 0 18px; }
+h3{ font-size: 23px; margin: 34px 0 10px; }
+h4{ font: 600 17px/1.4 Inter, system-ui, sans-serif; margin: 22px 0 6px; }
+p, li, dd{ max-width: 70ch; }
+code, pre{ font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+code{ font-family: "JetBrains Mono", Consolas, monospace; font-size: 0.9em; }
+:not(pre) > code{ background: var(--band); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.wrap{ max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+header.top{ background: var(--band); padding: 40px 0 26px; }
+.lead{ font-size: 19px; max-width: 70ch; margin: 0 0 8px; }
+.status{ color: var(--muted); font-size: 15px; margin: 0; }
+.status b{ color: var(--accent-ink); font-weight: 600; }
+nav.links{ position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+nav.links ul{ display: flex; gap: 6px; list-style: none; margin: 0 auto; padding: 10px 20px; max-width: 1120px;
+  overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; }
+nav.links li{ flex: 0 0 auto; }
+nav.links a{ display: inline-block; padding: 6px 12px; border-radius: 999px; font-size: 15px; text-decoration: none;
+  border: 1px solid var(--line); }
+nav.links a:hover, nav.links a:focus-visible{ border-color: var(--accent); }
+section{ padding: 44px 0 10px; }
+section.band{ background: var(--band); padding-bottom: 36px; }
+
+/* desenho do fluxo */
+.figure{ background: var(--band); padding: 26px 0 34px; }
+.lane{ margin: 0 0 22px; }
+.lane-title{ font: 600 15px/1.4 Inter, system-ui, sans-serif; margin: 0 0 8px; color: var(--muted); }
+.flow{ display: flex; align-items: stretch; gap: 0; }
+.node{ flex: 1 1 0; background: var(--box); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  font-size: 14px; line-height: 1.4; }
+.node .f{ display: block; font-family: "JetBrains Mono", Consolas, monospace; font-size: 13px; color: var(--accent-ink);
+  margin-bottom: 3px; overflow-wrap: anywhere; }
+.node b{ display: block; font-weight: 600; font-size: 15px; margin-bottom: 2px; }
+.node.db{ border: 2px solid var(--accent); }
+.node.dim{ border-style: dashed; }
+.arrow{ flex: 0 0 26px; display: flex; align-items: center; justify-content: center; font-size: 20px; color: var(--muted); }
+.arrow::before{ content: "→"; }
+.arrow.back::before{ content: "←"; }
+.fig-note{ font-size: 15px; color: var(--muted); margin: 6px 0 0; max-width: 90ch; }
+@media (max-width: 820px){
+  .flow{ flex-direction: column; }
+  .arrow{ flex: 0 0 26px; }
+  .arrow::before, .arrow.back::before{ content: "↓"; }
+  .arrow.back::before{ content: "↑"; }
+}
+
+/* glossário */
+dl.gloss{ display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; }
+dl.gloss div{ padding: 12px 0; border-bottom: 1px solid var(--line); }
+dl.gloss dt{ font-weight: 600; }
+dl.gloss dd{ margin: 2px 0 0; }
+@media (min-width: 900px){ dl.gloss{ grid-template-columns: 1fr 1fr; column-gap: 40px; } }
+
+/* passos */
+.step{ border-left: 3px solid var(--line); padding: 2px 0 6px 18px; margin: 30px 0; }
+.step.turn{ border-left-color: var(--accent); }
+.step h3{ margin-top: 0; }
+.date{ display: inline-block; font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+.tag-turn{ display: inline-block; font-size: 14px; font-weight: 600; color: var(--accent-ink); margin-left: 8px; }
+.callout{ background: var(--band); border-left: 4px solid var(--accent); padding: 12px 16px; border-radius: 0 8px 8px 0;
+  margin: 16px 0; max-width: 78ch; }
+.callout p{ margin: 4px 0; }
+.compare{ list-style: none; padding: 0; margin: 10px 0; max-width: 70ch; }
+.compare li{ display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr) auto; gap: 10px; align-items: center;
+  font-size: 15px; padding: 4px 0; }
+.bar{ height: 12px; background: var(--line); border-radius: 6px; position: relative; overflow: hidden; }
+.bar i{ position: absolute; inset: 0 auto 0 0; background: var(--ink); border-radius: 6px; }
+.bar i.hi{ background: var(--accent); }
+.num{ font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* tabelas */
+.table-wrap{ overflow-x: auto; margin: 14px 0; max-width: 100%; }
+table{ border-collapse: collapse; font-size: 15px; min-width: 520px; }
+th, td{ text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th{ font-weight: 600; background: var(--band); }
+td.n{ text-align: right; font-variant-numeric: tabular-nums; }
+tr.best td{ font-weight: 600; }
+
+/* código */
+.code{ margin: 14px 0 22px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.code-bar{ display: flex; align-items: center; gap: 10px; padding: 7px 10px 7px 14px; background: var(--band);
+  font-size: 14px; flex-wrap: wrap; }
+.code-bar .label{ flex: 1 1 auto; font-family: "JetBrains Mono", Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+button.copy{ font: 500 14px/1 Inter, system-ui, sans-serif; padding: 7px 12px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--ink); background: var(--bg); color: var(--ink); }
+button.copy:hover, button.copy:focus-visible{ border-color: var(--accent); outline: none; }
+.copy-status{ font-size: 14px; color: var(--ok); min-width: 0; }
+.pre-wrap{ overflow-x: auto; background: var(--code-bg); }
+pre{ margin: 0; padding: 14px 16px; font: 400 14px/1.55 "JetBrains Mono", Consolas, monospace; color: var(--code-ink);
+  tab-size: 4; background: transparent !important; }
+pre code{ font-size: 14px; background: none; padding: 0; color: inherit; text-shadow: none; }
+.token.comment, .token.prolog{ color: #9ed3e3; font-style: normal; }
+.token.keyword, .token.boolean{ color: #ff8fb8; }
+.token.string, .token.triple-quoted-string, .token.char{ color: #b9e8a3; }
+.token.function, .token.class-name, .token.decorator{ color: #ffd88a; }
+.token.number{ color: #f6b27d; }
+.token.builtin, .token.variable{ color: #8fd6ff; }
+.token.operator, .token.punctuation{ color: #cfe3ea; }
+.token.interpolation{ color: var(--code-ink); }
+
+.files{ list-style: none; padding: 0; }
+.files li{ padding: 6px 0; border-bottom: 1px solid var(--line); }
+footer{ padding: 40px 0 60px; color: var(--muted); font-size: 15px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <h1>RAG do Customer Services: teste local</h1>
+    <p class="lead">Uma pergunta em português ou inglês entra, o sistema acha as 5 fichas mais parecidas da base de
+    conhecimento do CS e um modelo de linguagem rodando nesta máquina escreve a resposta citando essas fichas.</p>
+    <p class="status">Situação em <b>14/12/2026</b>: passos 1 a 8 prontos, gerador padrão Llama 3.1 8B (nota 1,56 de 2).
+    Gerador Claude Sonnet escrito no código e ainda não testado. A entrega final espera a definição da integração e
+    da IBM.</p>
+  </div>
+</header>
+
+<nav class="links" aria-label="Seções">
+  <ul>
+    <li><a href="#fluxo">Fluxo</a></li>
+    <li><a href="#conceitos">Conceitos</a></li>
+    <li><a href="#passos">Passo a passo</a></li>
+    <li><a href="#codigos">Os códigos</a></li>
+    <li><a href="#rodar">Como rodar hoje</a></li>
+    <li><a href="#pendencias">Próximos passos</a></li>
+    <li><a href="#historico">Histórico do guia</a></li>
+  </ul>
+</nav>
+
+<div class="figure" id="fluxo">
+  <div class="wrap">
+    <h2>O fluxo inteiro</h2>
+    <div class="lane">
+      <p class="lane-title">Preparar a base (uma vez por versão do KB)</p>
+      <div class="flow">
+        <div class="node"><span class="f">data/kb/v4.39/HTML.html</span><b>KB do CS</b>7 MB, 59 tópicos, 293 perguntas e respostas, 106 imagens</div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="node"><span class="f">ingest/cs_kb.py + model.py</span><b>Extração</b>o Node lê os dados JS; saem 328 fichas e 103 imagens</div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="node"><span class="f">ingest/load.py</span><b>Carga</b>grava fichas e imagens, sem duplicar</div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="node db"><span class="f">banco rag_cs · porta 5432</span><b>Postgres 18.7 + pgvector 0.8.7</b>tabelas source, chunk, asset, chunk_asset, query_log</div>
+        <div class="arrow back" aria-hidden="true"></div>
+        <div class="node"><span class="f">ingest/embed.py + rag/embedding.py</span><b>Vetores</b>bge-m3 na CPU: 1024 números por ficha</div>
+      </div>
+    </div>
+    <div class="lane">
+      <p class="lane-title">Responder uma pergunta (toda vez)</p>
+      <div class="flow">
+        <div class="node"><b>Pergunta</b>em PT ou EN, digitada no PowerShell</div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="node"><span class="f">rag/embedding.py</span><b>Vetor da pergunta</b>o mesmo bge-m3 das fichas</div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="node db"><span class="f">rag/search.py</span><b>Busca no rag_cs</b>as 5 fichas mais próximas (só vetor)</div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="node"><span class="f">rag/answer.py</span><b>Mensagem para o modelo</b>regras + 5 fichas numeradas + idioma (prompt v4)</div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="node"><span class="f">rag/llm.py → Ollama :11434</span><b>llama3.1:8b</b>padrão, local. Opcional: Claude Sonnet pela API (ainda não rodou)</div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="node"><b>Resposta</b>no idioma da pergunta, citando [1]…[5]</div>
+      </div>
+    </div>
+    <div class="lane">
+      <p class="lane-title">Medir a qualidade (a régua)</p>
+      <div class="flow">
+        <div class="node dim"><span class="f">eval/questions_v4.39.jsonl</span><b>50 perguntas</b>escritas pelo agent kb-auditor</div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="node dim"><span class="f">rag/eval_retrieval.py</span><b>Nota da busca</b>a ficha certa veio entre as 5?</div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="node dim"><span class="f">rag/eval_answers.py</span><b>Respostas</b>as 50 pelo RAG completo, ~10 min</div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="node dim"><span class="f">agent rag-judge</span><b>Nota 0, 1 ou 2</b>por resposta, em eval/results/</div>
+      </div>
+    </div>
+    <p class="fig-note">Borda rosa: o banco, que as duas primeiras faixas usam. Tracejado: as peças de medição, que não
+    fazem parte do produto. Nada sai da máquina, a não ser no gerador Claude, que manda as 5 fichas e a pergunta para a
+    API da Anthropic.</p>
+  </div>
+</div>
+
+<section id="conceitos">
+  <div class="wrap">
+    <h2>Conceitos antes de tudo</h2>
+    <p>Só os termos que este projeto usa. Volte aqui quando um deles aparecer no passo a passo.</p>
+    <dl class="gloss">
+      <div><dt>RAG</dt><dd>"Retrieval-Augmented Generation": primeiro <em>recupera</em> (busca) os trechos certos da base,
+      depois a IA <em>gera</em> a resposta lendo só esses trechos. É como dar a um atendente as 5 páginas certas do manual
+      antes de ele responder, em vez de pedir que ele responda de cabeça.</dd></div>
+      <div><dt>KB e ficha (chunk)</dt><dd>KB é a base de conhecimento do CS (um HTML do portal). Ficha é o pedaço que a
+      busca encontra: aqui, um par pergunta/resposta, um termo do glossário ou um fluxo do Quick Decision Guide.</dd></div>
+      <div><dt>Lacuna</dt><dd>Resposta do KB com <code>[Insert …]</code>, ou seja, conteúdo que o time ainda não preencheu.
+      O projeto marca isso como <code>[MISSING IN KB: …]</code> para a IA dizer que falta, e não repetir o lembrete.</dd></div>
+      <div><dt>Postgres (PostgreSQL)</dt><dd>Programa de banco de dados: guarda tabelas e responde consultas em SQL. Roda
+      como um serviço do Windows (<code>postgresql-x64-18</code>), sempre ligado em segundo plano.</dd></div>
+      <div><dt>Porta 5432</dt><dd>O "número da porta" por onde o Postgres atende na máquina. Um prédio tem um endereço e
+      várias salas: a máquina é o prédio, a porta é a sala. O Ollama atende na sala 11434.</dd></div>
+      <div><dt>Banco, tabela, SQL</dt><dd>O banco <code>rag_cs</code> é uma pasta de tabelas do projeto. Cada tabela é
+      uma planilha com colunas fixas. SQL é a língua para criar tabelas, gravar e consultar.</dd></div>
+      <div><dt>Transação</dt><dd>Um pacote de gravações que vale tudo ou nada. Se algo falha no meio, o banco desfaz o
+      pacote inteiro (<code>rollback</code>); se tudo dá certo, grava de vez (<code>commit</code>).</dd></div>
+      <div><dt>pgvector e extensão</dt><dd>Extensão é um complemento que se instala dentro do Postgres. O pgvector cria o
+      tipo de coluna <code>vector</code> e a busca por proximidade. É ele que torna o Postgres um banco vetorial.</dd></div>
+      <div><dt>Compilar e C++ Build Tools</dt><dd>Compilar é transformar o código-fonte (texto) em programa que o computador
+      executa. No Windows, o pgvector é instalado a partir do código-fonte, e as Build Tools da Microsoft são o "forno" que faz isso.</dd></div>
+      <div><dt>Ambiente virtual (.venv)</dt><dd>Uma pasta com um Python só do projeto e os pacotes dele. Os pacotes deste
+      projeto não se misturam com os de outros. Por isso os comandos usam <code>.\.venv\Scripts\python</code>.</dd></div>
+      <div><dt>Pacote e pip</dt><dd>Pacote é uma biblioteca pronta (ex.: <code>psycopg</code> para falar com o Postgres).
+      <code>pip</code> é o instalador de pacotes do Python. A lista do projeto fica em <code>requirements.txt</code>.</dd></div>
+      <div><dt>Módulo e <code>-m</code></dt><dd><code>python -m rag.answer</code> quer dizer "rode o arquivo
+      <code>rag/answer.py</code> como programa". O ponto separa pasta e arquivo.</dd></div>
+      <div><dt>.env</dt><dd>Arquivo de texto na raiz com os dados de conexão (<code>PGHOST</code>, <code>PGPORT</code>,
+      <code>PGDATABASE</code>, <code>PGUSER</code>, <code>PGPASSWORD</code>). Fica fora do git e nunca vai para o chat.</dd></div>
+      <div><dt>Hash (sha256)</dt><dd>Uma impressão digital de um conteúdo: 64 caracteres que mudam por completo se uma
+      vírgula muda. Serve para não gravar a mesma ficha ou imagem duas vezes.</dd></div>
+      <div><dt>Vetor (embedding)</dt><dd>Uma lista de números que representa o sentido de um texto. Textos de sentido
+      parecido viram vetores próximos, mesmo em idiomas diferentes. Aqui, 1024 números por texto.</dd></div>
+      <div><dt>bge-m3</dt><dd>O modelo que transforma texto em vetor (<code>BAAI/bge-m3</code>, licença MIT). Roda de graça
+      na CPU desta máquina e entende português e inglês.</dd></div>
+      <div><dt>Similaridade de cosseno</dt><dd>A medida de quão perto dois vetores estão: perto de 1 = mesmo assunto,
+      perto de 0 = nada a ver. No pgvector, o operador <code>&lt;=&gt;</code> dá a distância (1 − similaridade).</dd></div>
+      <div><dt>Índice (HNSW, GIN)</dt><dd>Um índice é como o índice remissivo de um livro: evita ler tudo para achar algo.
+      HNSW é o índice dos vetores; GIN é o índice das palavras.</dd></div>
+      <div><dt>Busca por texto e RRF</dt><dd>A busca por texto acha fichas que contêm as palavras da pergunta. RRF
+      ("Reciprocal Rank Fusion") junta duas listas dando pontos pela posição em cada uma.</dd></div>
+      <div><dt>LLM e gerador</dt><dd>Modelo de linguagem grande: o programa que escreve texto. Neste projeto é o "G" do
+      RAG. Exemplos usados: Llama 3.1 8B, Qwen 2.5 7B, Claude Sonnet.</dd></div>
+      <div><dt>Ollama</dt><dd>Programa que baixa e roda LLMs na própria máquina. Fica aberto como um servidor local
+      (ícone da lhama perto do relógio) e responde na porta 11434.</dd></div>
+      <div><dt>8B e Q4_K_M</dt><dd>"8B" = 8 bilhões de parâmetros (o tamanho do modelo). Q4_K_M é uma compressão que reduz
+      o modelo para 4,9 GB, para caber numa máquina comum.</dd></div>
+      <div><dt>Prompt e prompt de sistema</dt><dd>Prompt é a mensagem enviada ao modelo. O de sistema são as regras fixas
+      (responder só pelas fichas, citar, não traduzir nomes). A mensagem do usuário leva as fichas e a pergunta.</dd></div>
+      <div><dt>Token</dt><dd>Pedaço de palavra que o modelo lê. <code>num_ctx: 8192</code> = o modelo enxerga até 8.192
+      tokens de uma vez, a "memória de trabalho" dele.</dd></div>
+      <div><dt>Temperatura</dt><dd>O quanto o modelo varia ao escrever. 0,1 é baixo: respostas parecidas a cada vez e
+      menos floreio.</dd></div>
+      <div><dt>Streaming</dt><dd>A resposta chega aos pedaços, enquanto o modelo escreve, em vez de tudo no fim.</dd></div>
+      <div><dt>API</dt><dd>Um endereço que outro programa chama para pedir algo. A API da Anthropic recebe a mensagem e
+      devolve a resposta do Claude. A produção deste projeto também vai ser uma API.</dd></div>
+      <div><dt>Régua, acerto@5 e MRR</dt><dd>A régua são 50 perguntas com a resposta certa anotada. Acerto@5 = a ficha certa
+      veio entre as 5? MRR = média de 1/posição da ficha certa (1 = sempre em 1º lugar).</dd></div>
+      <div><dt>Agent</dt><dd>Um assistente de IA com uma tarefa e regras fixas, guardado em <code>.claude/agents/</code>.
+      O <code>kb-auditor</code> escreveu a régua; o <code>rag-judge</code> dá nota às respostas.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="passos" class="band">
+  <div class="wrap">
+    <h2>Passo a passo</h2>
+    <p>Na ordem em que aconteceu. A regra de trabalho, pedida pela Maynara em 09/12/2026: um passo de cada vez,
+    explicado, e perguntar antes de decidir. Toda instalação é feita por ela, à mão. Os comandos que gravam no banco,
+    ela mesma roda.</p>
+
+    <div class="step">
+      <span class="date">09/12/2026</span>
+      <h3>Passo 1: o Postgres 18.7</h3>
+      <h4>O que fizemos</h4>
+      <p>A Maynara instalou o Postgres 18.7. Ele ficou como o serviço <code>postgresql-x64-18</code>, atendendo na porta
+      5432. Ela também instalou as C++ Build Tools 2026, necessárias no passo seguinte.</p>
+      <h4>Por que assim</h4>
+      <p>O banco guarda as fichas, as imagens e os vetores num lugar só, com busca por significado e por palavra. A versão
+      19 foi descartada: ainda não havia pgvector confirmado para ela no Windows. Na produção, o Postgres vai morar num
+      servidor central; ninguém do time instala nada.</p>
+      <h4>Como</h4>
+      <p>Instalação pelo instalador do Windows, feita pela Maynara. Os cliques exatos não ficaram registrados no projeto.</p>
+    </div>
+
+    <div class="step">
+      <span class="date">09/12/2026</span>
+      <h3>Passo 2: o pgvector 0.8.7, compilado</h3>
+      <h4>O que fizemos</h4>
+      <p>O pgvector oficial foi compilado com as C++ Build Tools e instalado no Postgres 18 (o "caminho A", confirmado em
+      09/12/2026).</p>
+      <h4>Por que assim</h4>
+      <ul>
+        <li>O pgvector é o que deixa o Postgres guardar vetores e achar os mais próximos. Sem ele, não há busca por
+        significado.</li>
+        <li>Versão 0.8.7, e não a 1.0.0: a 1.0.0 saiu em 08/12/2026, um dia antes. A decisão foi esperar amadurecer.</li>
+        <li>Compilar: no Windows, o pgvector oficial se instala a partir do código-fonte, e as Build Tools fazem essa compilação.</li>
+      </ul>
+      <h4>Como</h4>
+      <p>Os comandos exatos da compilação não ficaram registrados no projeto.</p>
+    </div>
+
+    <div class="step">
+      <span class="date">09/12/2026</span>
+      <h3>Passo 3: o banco <code>rag_cs</code> e as 5 tabelas</h3>
+      <h4>O que fizemos</h4>
+      <p>Criamos o banco <code>rag_cs</code> em UTF8 e rodamos <code>db/001_init.sql</code>, que liga o pgvector e cria
+      5 tabelas: <code>source</code> (versões da base), <code>chunk</code> (fichas), <code>asset</code> (imagens),
+      <code>chunk_asset</code> (qual imagem vai em qual ficha) e <code>query_log</code> (registro de perguntas, ainda sem
+      uso).</p>
+      <h4>Por que assim</h4>
+      <p>O desenho é genérico de propósito: <code>source</code> pode ser o KB do CS hoje e os documentos de Engineering
+      amanhã. Cada versão do KB é uma linha nova, e só uma fica ativa. Assim dá para carregar a v4.40 sem apagar a v4.39.</p>
+      <h4>Como</h4>
+      <div class="code"><div class="code-bar"><span class="label">PowerShell · criar as tabelas (Passo 3)</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-powershell"><code class="language-powershell">cd "C:\Claude\Projects\RAG - CS - LOCAL TEST"
+# psql = o programa de linha de comando do Postgres
+# -U postgres  -&gt; entra com o usuário "postgres" (ele pede a senha)
+# -d rag_cs    -&gt; conecta no banco do projeto
+# -f ...       -&gt; executa o arquivo .sql inteiro, de cima para baixo
+psql -U postgres -d rag_cs -f db/001_init.sql</code></pre></div></div>
+      <h4>O que deu errado e como resolvemos</h4>
+      <p>O SQL Shell do Windows usa a codificação WIN1252, e o arquivo está em UTF-8: acentos e símbolos quebravam. A
+      solução foi pôr <code>SET client_encoding = 'UTF8'</code> no topo de todo arquivo <code>.sql</code>. Isso diz ao
+      Postgres em que alfabeto o arquivo foi escrito.</p>
+    </div>
+
+    <div class="step">
+      <span class="date">09/12/2026</span>
+      <h3>Passo 4a: extrair as fichas do KB (sem tocar no banco)</h3>
+      <h4>O que fizemos</h4>
+      <p>Escrevemos o leitor do KB do CS (<code>ingest/cs_kb.py</code>) e o formato genérico de ficha
+      (<code>ingest/model.py</code>). O <code>ingest/preview.py</code> roda a extração e gera arquivos para conferir com
+      os olhos, inclusive uma página <code>preview.html</code> com cada ficha e seus prints.</p>
+      <h4>Por que assim</h4>
+      <ul>
+        <li>O conteúdo do KB não está no HTML visível, e sim dentro do <code>&lt;script&gt;</code>, como dados JavaScript
+        (<code>GLOSSARY</code>, <code>SECTIONS</code>, <code>CATEGORIES</code>). As respostas são textos JS colados com
+        "+", não JSON. Por isso o projeto pede ao Node (o motor de JavaScript) que avalie esse trecho, numa área isolada,
+        sem acesso a arquivos nem rede.</li>
+        <li>Uma ficha = um par pergunta/resposta. A mediana é 572 caracteres e a maior tem 2.731. Cabe inteira num vetor,
+        então não precisa de corte extra.</li>
+        <li>O que é só do CS fica em <code>cs_kb.py</code>. O resto (<code>model.py</code>) serve para Engineering.</li>
+        <li>As imagens (6,7 MB dos 7 MB do HTML) saem do texto e viram arquivos com nome pelo hash.</li>
+      </ul>
+      <h4>Como</h4>
+      <div class="code"><div class="code-bar"><span class="label">PowerShell · extrair e conferir (Passo 4a)</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-powershell"><code class="language-powershell">cd "C:\Claude\Projects\RAG - CS - LOCAL TEST"
+# "-m ingest.preview" = rode o módulo preview.py que está na pasta ingest
+# o argumento é o HTML do KB; a versão (v4.39) sai do nome da pasta
+.\.venv\Scripts\python -m ingest.preview data\kb\v4.39\HTML.html
+# resultado: data\kb\v4.39\extract\ com chunks.jsonl, assets\ e preview.html</code></pre></div></div>
+      <h4>Resultado</h4>
+      <p>328 fichas (293 qa + 28 glossary + 7 flow), 103 imagens distintas, 21 fichas com lacuna.</p>
+    </div>
+
+    <div class="step">
+      <span class="date">09/12/2026</span>
+      <h3>Passo 4b: gravar no banco</h3>
+      <h4>O que fizemos</h4>
+      <p>O <code>ingest/load.py</code> grava a versão, as imagens e as fichas. A Maynara rodou primeiro o ensaio e depois
+      a carga de verdade, que deixou a v4.39 ativa.</p>
+      <h4>Por que assim</h4>
+      <ul>
+        <li>Tudo numa transação: ou grava tudo, ou nada. Não sobra carga pela metade.</li>
+        <li>Pode rodar de novo sem duplicar: fichas pelo <code>content_hash</code>, imagens pelo <code>sha256</code>.</li>
+        <li>Se o arquivo de uma versão mudou desde a última carga, o script recusa. Versão nova = pasta nova.</li>
+        <li><code>--dry-run</code> (ensaio) mostra a conferência e desfaz, para ver os números antes de gravar.</li>
+      </ul>
+      <h4>Como</h4>
+      <div class="code"><div class="code-bar"><span class="label">PowerShell · gravar no banco (Passo 4b)</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-powershell"><code class="language-powershell">cd "C:\Claude\Projects\RAG - CS - LOCAL TEST"
+# 1) ensaio: faz tudo, mostra a conferência e desfaz (nada fica gravado)
+.\.venv\Scripts\python -m ingest.load data\kb\v4.39\HTML.html --dry-run
+# 2) de verdade: grava e marca a v4.39 como a versão ativa
+.\.venv\Scripts\python -m ingest.load data\kb\v4.39\HTML.html --activate</code></pre></div></div>
+      <div class="code"><div class="code-bar"><span class="label">O que aparece na tela quando dá certo (formato do script)</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-none"><code class="language-none">Lendo data/kb/v4.39/HTML.html (versão v4.39)...
+  328 fichas, 103 imagens extraídas
+
+No banco (versão v4.39, source id ...):
+  fichas: 328 (qa 293 · glossary 28 · flow 7) · novas nesta carga: ...
+  com lacuna: ... · sem vetor ainda: ...
+  imagens ligadas: ... distintas em ... fichas
+  versões: v4.39 (ATIVA)
+
+Gravado.</code></pre></div></div>
+      <h4>Resultado</h4>
+      <p>v4.39 ativa, 328 fichas, 103 imagens.</p>
+    </div>
+
+    <div class="step">
+      <span class="date">09/12/2026</span>
+      <h3>Passo 5: os vetores (bge-m3)</h3>
+      <h4>O que fizemos</h4>
+      <p><code>rag/embedding.py</code> concentra o modelo bge-m3 e a fórmula do texto que vira vetor.
+      <code>ingest/embed.py</code> calcula o vetor de cada ficha da versão ativa e grava na coluna
+      <code>embedding</code>.</p>
+      <h4>Por que assim</h4>
+      <ul>
+        <li>Modelo local e multilíngue: de graça, sem sair da máquina, e liga pergunta em português a ficha em inglês.</li>
+        <li>Na CPU: o <code>.venv</code> tem o PyTorch versão CPU (sem placa de vídeo).</li>
+        <li>Um lugar só para o modelo e a fórmula: as fichas e as perguntas têm de usar o mesmo modelo e a mesma
+        normalização, senão as distâncias não fazem sentido.</li>
+        <li>O texto do vetor junta categoria, tópico, pergunta e resposta: o assunto ajuda a achar a ficha.</li>
+      </ul>
+      <h4>Como</h4>
+      <div class="code"><div class="code-bar"><span class="label">PowerShell · pacotes do Passo 5 (instalação feita pela Maynara)</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-powershell"><code class="language-powershell">cd "C:\Claude\Projects\RAG - CS - LOCAL TEST"
+# PyTorch versão CPU (sem placa de vídeo), ANTES da lista de pacotes
+.\.venv\Scripts\python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+# os demais pacotes do projeto, listados em requirements.txt
+.\.venv\Scripts\python -m pip install -r requirements.txt</code></pre></div></div>
+      <div class="code"><div class="code-bar"><span class="label">PowerShell · calcular os vetores (Passo 5)</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-powershell"><code class="language-powershell">cd "C:\Claude\Projects\RAG - CS - LOCAL TEST"
+# calcula o vetor só das fichas da versão ativa que ainda não têm vetor
+.\.venv\Scripts\python -m ingest.embed
+# no fim: "Versão ativa: 328 de 328 fichas com vetor. Gravado."</code></pre></div></div>
+      <h4>Resultado</h4>
+      <p>328 de 328 fichas com vetor.</p>
+    </div>
+
+    <div class="step">
+      <span class="date">09/12/2026</span>
+      <h3>Passo 6: a busca</h3>
+      <h4>O que fizemos</h4>
+      <p><code>rag/search.py</code> faz uma busca híbrida: as 20 fichas mais próximas pelo vetor e as 20 com mais
+      palavras da pergunta, juntadas por RRF (k = 60). Só olha a versão ativa.</p>
+      <h4>Por que assim</h4>
+      <p>A ideia era que a palavra exata ajudasse em códigos (RMA, TFAS, SO1234) e o vetor ajudasse no sentido. O teste
+      com os olhos mostrou:</p>
+      <ul>
+        <li>Só o vetor já acerta bem pergunta em PT com ficha em EN.</li>
+        <li>Texto com "todas as palavras" (AND) nunca casa pergunta em PT: o KB está em inglês.</li>
+        <li>Texto com "qualquer palavra" (OR) ajuda códigos (TFAS, wrong item), mas às vezes derruba a ficha certa do 1º
+        para o 4º lugar.</li>
+      </ul>
+      <p>A decisão final veio no passo 7, com números.</p>
+      <h4>Como</h4>
+      <div class="code"><div class="code-bar"><span class="label">PowerShell · testar a busca (Passo 6)</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-powershell"><code class="language-powershell">cd "C:\Claude\Projects\RAG - CS - LOCAL TEST"
+# cada texto entre aspas é uma pergunta; mostra as 5 fichas encontradas
+.\.venv\Scripts\python -m rag.search "como sei a subsidiária de um pedido?" "How do I file a carrier claim?"</code></pre></div></div>
+      <p>Na tela aparece, para cada pergunta, a lista de 5 fichas com a similaridade e a posição em cada busca
+      ("vetor #1 · palavra #3"). Ficha com lacuna aparece com <code>[LACUNA]</code>.</p>
+    </div>
+
+    <div class="step">
+      <span class="date">09/12/2026</span>
+      <h3>Passo 7: a régua e a medição da busca</h3>
+      <h4>O que fizemos</h4>
+      <p>O agent <code>kb-auditor</code> leu as fichas e escreveu <code>eval/questions_v4.39.jsonl</code>: 50 perguntas
+      (25 pt, 25 en; 38 com resposta no KB, 7 de lacuna, 5 fora do assunto), com os hashes das fichas certas conferidos.
+      Ele também escreveu <code>eval/kb_gaps_v4.39.md</code> (lacunas, 14 contradições, duplicações), um retorno para o
+      time de CS. A skill <code>rag-eval</code> registra a regra: nenhuma mudança na busca é aceita "no olho".</p>
+      <h4>Por que assim</h4>
+      <p>Sem régua, "melhorou" é opinião. Com 50 perguntas fixas, dá para comparar variantes com o mesmo critério. O
+      agent não lê o código do RAG para não escrever perguntas "fáceis" para ele.</p>
+      <h4>Como</h4>
+      <div class="code"><div class="code-bar"><span class="label">PowerShell · medir a busca com a régua (Passo 7)</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-powershell"><code class="language-powershell">cd "C:\Claude\Projects\RAG - CS - LOCAL TEST"
+# roda as 50 perguntas em 5 variantes de busca e grava eval\results\&lt;data-hora&gt;_retrieval.md
+.\.venv\Scripts\python -m rag.eval_retrieval eval\questions_v4.39.jsonl</code></pre></div></div>
+      <h4>Resultado (<code>eval/results/20261209_1909_retrieval.md</code>)</h4>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Variante</th><th>acerto@5</th><th>acerto@1</th><th>MRR</th><th>gap@5</th></tr></thead>
+        <tbody>
+          <tr class="best"><td>só vetor</td><td class="n">97% (37/38)</td><td class="n">84% (32/38)</td><td class="n">0,89</td><td class="n">71% (5/7)</td></tr>
+          <tr><td>híbrida · todas as palavras</td><td class="n">97% (37/38)</td><td class="n">84% (32/38)</td><td class="n">0,89</td><td class="n">71% (5/7)</td></tr>
+          <tr><td>híbrida · qualquer palavra</td><td class="n">95% (36/38)</td><td class="n">71% (27/38)</td><td class="n">0,81</td><td class="n">71% (5/7)</td></tr>
+          <tr><td>híbrida · qualquer palavra · peso 0,5</td><td class="n">95% (36/38)</td><td class="n">76% (29/38)</td><td class="n">0,84</td><td class="n">71% (5/7)</td></tr>
+          <tr><td>híbrida · qualquer palavra · peso 0,3</td><td class="n">95% (36/38)</td><td class="n">79% (30/38)</td><td class="n">0,85</td><td class="n">71% (5/7)</td></tr>
+        </tbody>
+      </table></div>
+      <div class="callout">
+        <p><b>Decisão: só vetor como padrão</b> (<code>text_weight=0.0</code>). Empatou com a híbrida AND, e no empate
+        fica o mais simples. A busca por texto continua no código, desligada, para novos testes.</p>
+      </div>
+      <ul>
+        <li>Erro real da busca: q07, uma paráfrase de Blind Shipping (pergunta escrita sem as palavras do KB).</li>
+        <li>Similaridade da 1ª ficha: perguntas com resposta 0,56–0,80; fora do assunto 0,41–0,61. As faixas se
+        sobrepõem, então não há um corte limpo de "não sei". Quem decide é o modelo, lendo as fichas.</li>
+        <li>Com 38 perguntas, 1 pergunta vale cerca de 3 pontos: diferença de 1 é ruído.</li>
+      </ul>
+    </div>
+
+    <div class="step">
+      <span class="date">10/12/2026</span>
+      <h3>O desenho do bubble</h3>
+      <p>O plano original era um "bubble": app de desktop com ícone na bandeja do Windows, janela animada e atalho de
+      teclado, mostrando as imagens do KB na resposta. O desenho estático ficou em <code>bubble_mockup.html</code>, com
+      texto escrito à mão sobre a base v4.39. Nessa data, o passo 8 esperava uma chave da API da Anthropic para o Claude
+      escrever as respostas.</p>
+    </div>
+
+    <div class="step turn">
+      <span class="date">11/12/2026</span><span class="tag-turn">Mudança de rumo</span>
+      <h3>O chefe viu o mockup e mudou a direção</h3>
+      <h4>O que mudou</h4>
+      <ul>
+        <li><b>Produção não é o bubble.</b> É um plug-in (bot) dentro do app que o time de Engenharia já usa, feito pelo
+        Ernandes. O que entregamos é o serviço de busca + resposta (uma API). O bubble vira só demonstração.</li>
+        <li><b>Conteúdo armazenado "no IBM"</b>, como já combinado entre eles. O que isso é (servidor, nuvem…) ainda vai
+        ser detalhado.</li>
+        <li><b>Todas as áreas.</b> O desenho tem de aceitar várias bases, uma por área.</li>
+        <li><b>LLM local, sem API.</b> O chefe pediu testar com Llama, ou um modelo do Hugging Face de fonte confiável.</li>
+      </ul>
+      <h4>O que deixou de valer</h4>
+      <ul>
+        <li>O Claude pela API como gerador do teste (a decisão de 09/12). A chave da Anthropic deixou de ser necessária.</li>
+        <li>O bubble como produto. As decisões de desenho dele ficam sem pressa.</li>
+        <li>Alguns comentários do código ainda dizem "o que o Claude lê" e "pergunta feita ao bubble"
+        (<code>db/001_init.sql</code>): são do plano antigo.</li>
+      </ul>
+      <h4>O caminho até o Ollama</h4>
+      <p>A Maynara escolheu primeiro o Hugging Face "pelo mais difícil" (transformers, depois llama.cpp compilado) e
+      desistiu no mesmo dia, por ser demorado. O caminho final foi o Ollama com o <code>llama3.1:8b</code> da biblioteca
+      oficial.</p>
+      <p>A máquina do teste: 32 GB de RAM, placa RTX 3050 de 6 GB, processador i7-13650HX, 136 GB livres. O
+      <code>.venv</code> tem o PyTorch 2.15 versão CPU; não há CUDA Toolkit nem cmake no PATH.</p>
+    </div>
+
+    <div class="step">
+      <span class="date">11/12/2026</span>
+      <h3>Passo 8: o Llama 3.1 8B respondendo</h3>
+      <h4>O que fizemos</h4>
+      <p>A Maynara instalou o Ollama 0.40.22 e o <code>llama3.1:8b</code> (Q4_K_M, 4,9 GB). Escrevemos
+      <code>rag/llm.py</code> (o gerador, que conversa com o Ollama por HTTP) e <code>rag/answer.py</code> (busca as 5
+      fichas, monta a mensagem e devolve a resposta citando [n]).</p>
+      <h4>Por que assim</h4>
+      <ul>
+        <li>O Ollama roda o modelo como um servidor local: o Python só manda uma mensagem para
+        <code>localhost:11434</code>. Nenhum pacote Python novo foi preciso (<code>urllib</code> já vem com o Python).</li>
+        <li>O gerador fica isolado em <code>llm.py</code>: trocar de modelo (outro do Ollama, Claude, algo da IBM) é mexer
+        só nele ou numa variável, nunca no resto do RAG. É o que permite comparar modelos com a mesma régua.</li>
+        <li>As regras do modelo estão em inglês porque o Llama 8B segue melhor instruções em inglês.</li>
+      </ul>
+      <h4>Como</h4>
+      <div class="code"><div class="code-bar"><span class="label">PowerShell · fazer uma pergunta ao RAG (Passo 8)</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-powershell"><code class="language-powershell">cd "C:\Claude\Projects\RAG - CS - LOCAL TEST"
+# o Ollama tem de estar aberto (ícone da lhama perto do relógio)
+.\.venv\Scripts\python -m rag.answer "mandaram item errado pro cliente, o que faço?"
+# várias perguntas de uma vez: uma entre aspas depois da outra
+.\.venv\Scripts\python -m rag.answer "How do I file a carrier claim?" "qual o email do AR?"</code></pre></div></div>
+      <p>Na tela: a resposta aparece enquanto é escrita, depois a lista "Fichas enviadas ao modelo" com a similaridade,
+      e uma linha de tempo (busca, primeira palavra, total, modelo).</p>
+      <h4>O que deu errado e como resolvemos</h4>
+      <ul>
+        <li><b>PowerShell na pasta errada.</b> O PowerShell abriu em <code>C:\WINDOWS\System32</code> e
+        <code>.\.venv\Scripts\python</code> deu "not recognized". O <code>.\</code> quer dizer "a partir da pasta atual".
+        Solução: todo bloco de comando começa com <code>cd</code> para a pasta do projeto.</li>
+        <li><b>Lacuna virou "não encontrei".</b> Na pergunta "email do AR", vieram as 3 fichas RC-04 com
+        <code>[MISSING IN KB: AR Team email]</code>, e o modelo respondeu "não encontrei" em vez de dizer que o campo está
+        vazio. Isso motivou as rodadas de prompt abaixo.</li>
+        <li><b>Tradução de nomes de sistema</b> (ex.: "Nota de Venda"). Virou uma regra do prompt.</li>
+      </ul>
+      <h4>Resultado do primeiro teste</h4>
+      <p>WF-01 em PT: boa e citada. Carrier claim em EN: ok. Tempos: a 1ª pergunta ~83 s (carregar o bge-m3 leva ~52 s,
+      só uma vez); depois 5–16 s.</p>
+    </div>
+
+    <div class="step">
+      <span class="date">11/12/2026</span>
+      <h3>Três rodadas de prompt, medidas pela régua</h3>
+      <h4>O que fizemos</h4>
+      <p><code>rag/eval_answers.py</code> passa as 50 perguntas pelo RAG completo (~9 min) e grava as respostas. O agent
+      <code>rag-judge</code> dá nota a cada uma (0, 1 ou 2), comparando só com as 5 fichas recebidas e a nota esperada da
+      régua, e aponta a causa de cada nota baixa (modelo, busca ou régua).</p>
+      <h4>Por que assim</h4>
+      <p>Cada mudança no prompt resolve um problema e pode criar outro. Só a mesma régua, antes e depois, mostra o saldo.</p>
+      <h4>Como</h4>
+      <div class="code"><div class="code-bar"><span class="label">PowerShell · régua das respostas (cerca de 10 minutos)</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-powershell"><code class="language-powershell">cd "C:\Claude\Projects\RAG - CS - LOCAL TEST"
+# passa as 50 perguntas pelo RAG completo e grava as respostas em
+# eval\results\&lt;data-hora&gt;_answers_&lt;modelo&gt;.jsonl
+.\.venv\Scripts\python -m rag.eval_answers eval\questions_v4.39.jsonl
+# depois, no Claude Code: pedir ao agent rag-judge para dar nota a esse arquivo</code></pre></div></div>
+      <h4>As versões do prompt</h4>
+      <ul>
+        <li><b>v2:</b> lacuna destacada na ficha + "não traduzir nomes".</li>
+        <li><b>v3:</b> o idioma passa a ser decidido no código (<code>detect_lang</code>, 50 de 50 certo) e dito ao
+        modelo; nota de lacuna no fim com frase pronta; "ler todas as fichas".</li>
+        <li><b>v4 (atual):</b> a nota de lacuna só entra se a lacuna está na 1ª ficha.</li>
+      </ul>
+      <h4>Resultado</h4>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Rodada</th><th>Média (0–2)</th><th>Nota 2</th><th>Notas 0/1/2</th><th>Idioma errado</th><th>Inventou</th><th>Nome traduzido</th></tr></thead>
+        <tbody>
+          <tr><td>v2 · 15h56</td><td class="n">1,46</td><td class="n">50%</td><td class="n">2/23/25</td><td class="n">26%</td><td class="n">14%</td><td class="n">14%</td></tr>
+          <tr><td>v3 · 16h13</td><td class="n">1,46</td><td class="n">58%</td><td class="n">6/15/29</td><td class="n">0%</td><td class="n">14%</td><td class="n">12%</td></tr>
+          <tr class="best"><td>v4 · 16h30</td><td class="n">1,56</td><td class="n">62%</td><td class="n">3/16/31</td><td class="n">0%</td><td class="n">10%</td><td class="n">10%</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="compare" aria-label="Porcentagem de notas 2 por rodada">
+        <li><span>v2</span><span class="bar"><i style="width:50%"></i></span><span class="num">50%</span></li>
+        <li><span>v3</span><span class="bar"><i style="width:58%"></i></span><span class="num">58%</span></li>
+        <li><span>v4 (atual)</span><span class="bar"><i class="hi" style="width:62%"></i></span><span class="num">62%</span></li>
+      </ul>
+      <h4>O que deu errado e como resolvemos</h4>
+      <ul>
+        <li><b>Idioma errado (v2):</b> 13 das 25 perguntas em inglês foram respondidas em português. A suspeita: a regra 1
+        do prompt citava o português. Na v3 o código decide o idioma e manda a ordem na última linha: 26% → 0%.</li>
+        <li><b>Lacuna vazando (v3):</b> a frase de lacuna saiu em 5 das 7 perguntas de lacuna (antes 0), mas apareceu
+        também em 5 perguntas PT que não eram de lacuna (q13, q19, q25, q32, q50). Na v4, o código só manda o aviso
+        quando a lacuna está na 1ª ficha: o vazamento zerou.</li>
+      </ul>
+      <p>O que sobra na v4: em 12 perguntas a ficha certa veio e faltou um fato; sem a ficha certa, o 8B adapta outro
+      procedimento em vez de dizer "não sei" (q07, q50). Causas das notas abaixo de 2: modelo 12, busca 6, régua 1.</p>
+    </div>
+
+    <div class="step">
+      <span class="date">11/12/2026</span>
+      <h3>Llama 3.1 8B contra Qwen 2.5 7B</h3>
+      <h4>O que fizemos</h4>
+      <p>Rodamos a mesma régua, com o mesmo prompt v4, no <code>qwen2.5:7b</code>. Só muda a variável
+      <code>OLLAMA_MODEL</code>.</p>
+      <h4>Como</h4>
+      <div class="code"><div class="code-bar"><span class="label">PowerShell · mesma régua com o Qwen 2.5 7B</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-powershell"><code class="language-powershell">cd "C:\Claude\Projects\RAG - CS - LOCAL TEST"
+# $env:NOME='valor' cria uma variável só para esta janela do PowerShell
+$env:OLLAMA_MODEL='qwen2.5:7b'
+.\.venv\Scripts\python -m rag.eval_answers eval\questions_v4.39.jsonl
+# para voltar ao Llama: feche a janela ou rode  Remove-Item Env:OLLAMA_MODEL</code></pre></div></div>
+      <h4>Resultado</h4>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Modelo</th><th>Média</th><th>Nota 2</th><th>Notas 0/1/2</th><th>Perguntas yes</th><th>Lacuna</th><th>Inventou</th></tr></thead>
+        <tbody>
+          <tr class="best"><td>llama3.1:8b</td><td class="n">1,56</td><td class="n">62%</td><td class="n">3/16/31</td><td class="n">1,53</td><td class="n">1,71</td><td class="n">10%</td></tr>
+          <tr><td>qwen2.5:7b</td><td class="n">1,50</td><td class="n">64%</td><td class="n">7/11/32</td><td class="n">1,55</td><td class="n">1,14</td><td class="n">12%</td></tr>
+        </tbody>
+      </table></div>
+      <p>Mesma velocidade (mediana ~10 s). Erro grave do Qwen, conferido: na q15 respondeu "Sim, pode abrir o RMA" para
+      um Honeywell de US$ 1.200, quando a regra exige caso do fabricante (o Llama acertou).</p>
+      <div class="callout"><p><b>Empate técnico, fica o Llama 3.1 8B.</b> O Qwen completa mais as respostas, mas erra
+      mais feio (7 zeros contra 3) e inventa nas lacunas. O Llama é mais seguro e é o que o chefe pediu.</p></div>
+    </div>
+
+    <div class="step">
+      <span class="date">11/12/2026</span>
+      <h3>O relatório para o chefe</h3>
+      <p><code>relatorio_teste_rag.html</code>, publicado como página privada "Teste do RAG do CS": resumo, como
+      funciona, as 3 rodadas, Llama contra Qwen, 5 exemplos reais, prós e contras, panorama e próximos passos. A Maynara
+      decidiu seguir com o RAG. A entrega final, dentro do app do Ernandes, espera a definição da integração e da IBM.</p>
+    </div>
+
+    <div class="step">
+      <span class="date">14/12/2026</span>
+      <h3>Banco vetorial e o gerador Claude Sonnet</h3>
+      <h4>O que fizemos</h4>
+      <p>O chefe perguntou se o projeto já usa um banco vetorial. Sim: o Postgres com o pgvector é o banco vetorial. A
+      coluna <code>embedding vector(1024)</code> guarda os vetores e o índice HNSW acha os mais próximos. Ele também pediu
+      um teste com o Claude Sonnet. O <code>rag/llm.py</code> ganhou um segundo gerador, escolhido por
+      <code>LLM_PROVIDER=claude</code>, com o modelo <code>claude-sonnet-5-5</code>.</p>
+      <h4>Por que assim</h4>
+      <ul>
+        <li>Mesmo prompt do Llama, para a comparação na régua ser justa.</li>
+        <li>O Llama continua o padrão: sem a variável, nada muda.</li>
+        <li>Atenção: com o Claude, as 5 fichas e a pergunta saem da máquina para a API da Anthropic. É o único caso em que
+        isso acontece.</li>
+      </ul>
+      <h4>Como (quando a Maynara decidir instalar)</h4>
+      <div class="code"><div class="code-bar"><span class="label">PowerShell · gerador Claude (pronto no código, ainda não rodou)</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-powershell"><code class="language-powershell">cd "C:\Claude\Projects\RAG - CS - LOCAL TEST"
+# 1) só quando a Maynara decidir instalar: o pacote oficial da Anthropic
+.\.venv\Scripts\python -m pip install anthropic
+# 2) a credencial: login pelo "ant auth login" ou a variável ANTHROPIC_API_KEY
+#    (a chave fica no .env ou na variável da janela, nunca no código nem no chat)
+$env:ANTHROPIC_API_KEY='&lt;sua-chave&gt;'
+# 3) trocar o gerador só nesta janela e perguntar
+$env:LLM_PROVIDER='claude'
+.\.venv\Scripts\python -m rag.answer "How do I file a carrier claim?"</code></pre></div></div>
+      <h4>Resultado</h4>
+      <p>Ainda não rodou: falta instalar o pacote <code>anthropic</code> no <code>.venv</code> e configurar a credencial.</p>
+    </div>
+  </div>
+</section>
+
+<section id="codigos">
+  <div class="wrap">
+    <h2>Os códigos</h2>
+    <div class="callout"><p>Os comentários em português depois de <code>#</code> (Python) ou <code>--</code> (SQL) foram
+    <b>acrescentados para este guia</b>. O arquivo original pode ter menos comentários. A lógica é a do arquivo; trechos
+    longos e repetitivos foram cortados com <code># ...</code>.</p></div>
+
+    <h3><code>db/001_init.sql</code></h3>
+    <p>Cria o esquema do banco: liga o pgvector e cria as 5 tabelas e os 2 índices. No desenho, é a caixa de borda rosa.
+    Roda uma vez só.</p>
+    <p>Primeiro a codificação, a transação e a extensão.</p>
+    <div class="code"><div class="code-bar"><span class="label">db/001_init.sql · cabeçalho e extensão</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-sql"><code class="language-sql">-- RAG - CS - LOCAL TEST · esquema inicial (banco rag_cs, Postgres 18 + pgvector 0.8.7)
+-- Genérico de propósito: "source" pode ser o KB do CS hoje e os documentos de Engineering amanhã.
+-- Rodar uma vez:  psql -U postgres -d rag_cs -f db/001_init.sql
+
+-- O arquivo está em UTF-8; sem isto o SQL Shell do Windows (WIN1252) falha nos acentos/emojis.
+SET client_encoding = 'UTF8';   -- avisa ao Postgres em que "alfabeto" o arquivo está escrito
+
+BEGIN;                          -- abre uma transação: ou tudo abaixo dá certo, ou nada fica
+
+CREATE EXTENSION IF NOT EXISTS vector;   -- liga o pgvector neste banco (o tipo "vector" passa a existir)</code></pre></div></div>
+    <p>A tabela <code>source</code> tem uma linha por versão de cada base. É o que permite várias versões e, no futuro,
+    várias áreas.</p>
+    <div class="code"><div class="code-bar"><span class="label">db/001_init.sql · tabela source (as versões da base)</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-sql"><code class="language-sql">-- 1. Uma linha por versão de cada base carregada (ex.: cs-kb v4.39).
+CREATE TABLE source (
+    id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,  -- número automático, 1, 2, 3...
+    name         text        NOT NULL,              -- 'cs-kb'  (NOT NULL = campo obrigatório)
+    version      text        NOT NULL,              -- 'v4.39'
+    file_path    text        NOT NULL,              -- data/kb/v4.39/HTML.html
+    file_sha256  text        NOT NULL,              -- impressão digital do arquivo
+    is_active    boolean     NOT NULL DEFAULT false,-- só a versão ativa responde perguntas
+    loaded_at    timestamptz NOT NULL DEFAULT now(),-- data e hora da carga, preenchida sozinha
+    UNIQUE (name, version)                          -- a mesma versão da mesma base não entra duas vezes
+);</code></pre></div></div>
+    <p>A tabela <code>chunk</code> é o centro do projeto: cada linha é uma ficha, com o texto limpo, o HTML original, a
+    marca de lacuna, o hash e o vetor. A coluna <code>tsv</code> é calculada pelo próprio Postgres para a busca por
+    palavra.</p>
+    <div class="code"><div class="code-bar"><span class="label">db/001_init.sql · tabela chunk (as fichas) e os dois índices</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-sql"><code class="language-sql">-- 2. Os trechos: a unidade que a busca encontra e que o Claude lê.
+CREATE TABLE chunk (
+    id               bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    -- a ficha pertence a uma versão; se a versão for apagada, as fichas vão junto (CASCADE)
+    source_id        bigint  NOT NULL REFERENCES source(id) ON DELETE CASCADE,
+    -- só três tipos aceitos: par pergunta/resposta, termo do glossário, fluxo do Quick Decision Guide
+    kind             text    NOT NULL CHECK (kind IN ('qa','glossary','flow')),
+    topic_code       text,                 -- 'CO-01'
+    topic_title      text,                 -- "JEM's Subsidiary"
+    category         text,                 -- 'Company Structure'
+    question         text,                 -- a pergunta do par (ou o termo do glossário)
+    content_text     text    NOT NULL,     -- texto limpo, sem HTML: é o que vira vetor e vai para o Claude
+    content_html     text    NOT NULL,     -- original (tabelas, links), para mostrar no bubble
+    has_placeholder  boolean NOT NULL DEFAULT false,  -- tem "[Insert ...]": conteúdo incompleto
+    content_hash     text    NOT NULL,     -- evita duplicar o mesmo trecho numa recarga
+    embedding        vector(1024),         -- bge-m3 gera 1024 números por texto
+    -- coluna calculada pelo próprio Postgres: as palavras da ficha prontas para busca por texto
+    tsv              tsvector GENERATED ALWAYS AS (
+                        to_tsvector('english', coalesce(question,'') || ' ' || content_text)) STORED,
+    UNIQUE (source_id, content_hash)       -- a mesma ficha não entra duas vezes na mesma versão
+);
+
+-- Busca por significado (vetor): índice HNSW com distância de cosseno.
+CREATE INDEX chunk_embedding_hnsw ON chunk USING hnsw (embedding vector_cosine_ops);
+-- Busca por palavra exata (RMA, TFAS, SO1234...): índice de texto completo.
+CREATE INDEX chunk_tsv_gin ON chunk USING gin (tsv);</code></pre></div></div>
+    <p>As imagens ficam numa tabela à parte, uma vez só cada, e uma tabela de ligação diz em que ficha e em que ordem
+    cada uma aparece.</p>
+    <div class="code"><div class="code-bar"><span class="label">db/001_init.sql · imagens e ligação ficha → imagem</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-sql"><code class="language-sql">-- 3. Imagens (prints do KB), guardadas uma vez só mesmo se aparecerem em vários trechos.
+CREATE TABLE asset (
+    id      bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    sha256  text  NOT NULL UNIQUE,        -- impressão digital da imagem: a mesma imagem não entra duas vezes
+    mime    text  NOT NULL,               -- image/png, image/jpeg, image/webp, application/pdf
+    bytes   bytea NOT NULL                -- a imagem em si (bytea = bytes crus)
+);
+
+-- Ligação trecho → imagens, na ordem em que aparecem.
+CREATE TABLE chunk_asset (
+    chunk_id  bigint   NOT NULL REFERENCES chunk(id) ON DELETE CASCADE,
+    asset_id  bigint   NOT NULL REFERENCES asset(id),
+    position  smallint NOT NULL,          -- 1ª, 2ª, 3ª imagem da ficha
+    PRIMARY KEY (chunk_id, position)
+);</code></pre></div></div>
+    <p>O registro das perguntas existe, mas o código ainda não grava nele. Vai servir para medir a qualidade em uso real.</p>
+    <div class="code"><div class="code-bar"><span class="label">db/001_init.sql · registro das perguntas (ainda não usado)</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-sql"><code class="language-sql">-- 4. Registro de cada pergunta feita ao bubble: base para medir qualidade e achar lacunas do KB.
+CREATE TABLE query_log (
+    id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    asked_at       timestamptz NOT NULL DEFAULT now(),
+    question       text        NOT NULL,
+    lang           text,                  -- 'pt' / 'en'
+    chunk_ids      bigint[],              -- trechos usados na resposta ([] = lista de números)
+    answer         text,
+    model          text,
+    latency_ms     integer,               -- quanto tempo levou, em milissegundos
+    feedback       smallint CHECK (feedback IN (-1, 1)),  -- polegar para baixo / para cima no bubble
+    error          text
+);
+
+COMMIT;                                   -- fecha a transação: agora tudo fica gravado de vez</code></pre></div></div>
+
+    <h3><code>ingest/model.py</code></h3>
+    <p>O formato genérico de ficha e de imagem, igual para qualquer fonte. É a parte que Engineering reaproveita.
+    No desenho, faz parte da caixa "Extração".</p>
+    <p>Duas "fichas de dados": <code>Asset</code> (imagem) e <code>Chunk</code> (ficha). O hash da ficha nasce dos campos
+    que a definem.</p>
+    <div class="code"><div class="code-bar"><span class="label">ingest/model.py · o formato de uma ficha e de uma imagem</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python">@dataclass                         # "dataclass" = uma ficha com campos nomeados, sem lógica pesada
+class Asset:
+    sha256: str                    # impressão digital da imagem (o nome dela)
+    mime: str                      # tipo: image/png, image/jpeg...
+    ext: str                       # extensão do arquivo: png, jpg...
+    data: bytes = field(repr=False)  # os bytes da imagem; repr=False = não imprimir isso na tela
+
+
+@dataclass
+class Chunk:
+    kind: str                    # 'qa' | 'glossary' | 'flow'
+    topic_code: str | None       # "| None" = pode ficar vazio
+    topic_title: str
+    topic_desc: str | None
+    category: str
+    question: str
+    content_html: str            # original, com `asset:&lt;sha&gt;` no lugar das imagens
+    content_text: str            # limpo: vai para o vetor e para o Claude
+    has_placeholder: bool
+    asset_shas: list[str]
+
+    @property                    # se comporta como campo, mas é calculado na hora
+    def content_hash(self) -&gt; str:
+        # junta os campos que definem a ficha, separados por um caractere invisível (\x1f)...
+        key = "\x1f".join([self.kind, self.topic_code or "", self.topic_title, self.question, self.content_html])
+        # ...e tira a impressão digital: mesma ficha = mesmo hash, ficha mudou = hash novo
+        return hashlib.sha256(key.encode("utf-8")).hexdigest()
+
+    def embed_text(self) -&gt; str:
+        """Texto que vira vetor: contexto do tópico + pergunta + resposta."""
+        from rag.embedding import chunk_embed_text  # mesma fórmula da carga dos vetores
+
+        return chunk_embed_text(self.category, self.topic_title, self.question, self.content_text)</code></pre></div></div>
+    <p><code>html_to_text</code> transforma o HTML da resposta em texto que a IA lê bem: tabelas viram linhas com
+    "|", listas viram "- item", imagens viram "[imagem]".</p>
+    <div class="code"><div class="code-bar"><span class="label">ingest/model.py · html_to_text: de HTML para texto legível</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python"># tags que começam um bloco novo (parágrafo, linha de tabela, item de lista...): viram quebra de linha
+_BLOCK = {"p", "div", "br", "h1", "h2", "h3", "h4", "h5", "li", "tr", "table", "ul", "ol", "section"}
+
+
+def html_to_text(html: str) -&gt; str:
+    """HTML → texto legível: tabelas viram linhas 'a | b', listas viram '- item',
+    links mostram o endereço (e-mail/URL) quando ele não está no texto, imagens viram [imagem]."""
+    if "&lt;" not in html:                              # não tem tag nenhuma: só arruma os espaços
+        return re.sub(r"\s+", " ", html).strip()
+    soup = BeautifulSoup(html, "lxml")               # BeautifulSoup "entende" o HTML como uma árvore
+    for s in soup(["script", "style"]):              # código e estilo não são conteúdo: fora
+        s.decompose()
+    for img in soup.find_all("img"):                 # cada imagem vira a palavra [imagem]
+        img.replace_with(" [imagem] ")
+    for a in soup.find_all("a"):                     # links: mostra o endereço se ele não aparece no texto
+        href = (a.get("href") or "").strip()
+        text = a.get_text(" ", strip=True)
+        target = href.removeprefix("mailto:")
+        # telefone: o número já está visível no texto, não repetir
+        if href and not href.startswith(("#", "javascript:", "tel:")) and target not in text:
+            a.replace_with(f"{text} ({target})")
+    # spans lado a lado ("JEM UK" + "jemsystems.co.uk") não podem grudar
+    for sp in soup.find_all("span"):
+        sp.insert_before(" ")
+        sp.insert_after(" ")
+    for tr in soup.find_all("tr"):                   # cada linha de tabela vira "célula | célula | célula"
+        cells = [c.get_text(" ", strip=True) for c in tr.find_all(["td", "th"])]
+        tr.replace_with("\n" + " | ".join(cells) + "\n")
+    for li in soup.find_all("li"):                   # cada item de lista ganha um "- " na frente
+        li.insert(0, NavigableString("\n- "))
+    lines: list[str] = []
+    buf: list[str] = []
+    for el in soup.descendants:                      # percorre a árvore inteira, em ordem
+        if isinstance(el, NavigableString):          # pedaço de texto: guarda
+            buf.append(str(el))
+        elif isinstance(el, Tag) and el.name in _BLOCK:  # início de bloco: quebra a linha
+            buf.append("\n")
+    text = "".join(buf)
+    for line in text.split("\n"):                    # limpa espaços repetidos e descarta linhas vazias
+        line = re.sub(r"[ \t ]+", " ", line).strip()
+        if line:
+            lines.append(line)
+    return "\n".join(lines)</code></pre></div></div>
+
+    <h3><code>ingest/cs_kb.py</code></h3>
+    <p>O leitor específico do KB do CS: sabe onde o conteúdo mora dentro deste HTML. Devolve fichas no formato de
+    <code>model.py</code>. Para outra área, troca-se este arquivo.</p>
+    <p>Os dados estão no <code>&lt;script&gt;</code> como JavaScript. Este bloco pede ao Node para avaliar só o trecho de
+    dados, isolado, e devolver JSON.</p>
+    <div class="code"><div class="code-bar"><span class="label">ingest/cs_kb.py · ler os dados JS do HTML com o Node</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python">SOURCE_NAME = "cs-kb"     # nome da base na tabela source
+
+# Avalia só o trecho de dados do &lt;script&gt; (de GLOSSARY até antes do primeiro acesso ao DOM),
+# num contexto vazio do Node: sem require, sem process, sem rede.
+_NODE_EVAL = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');      // lê o HTML do KB
+const js = html.slice(html.indexOf('&lt;script&gt;') + 8);          // pega o que vem depois de &lt;script&gt;
+const start = js.indexOf('const GLOSSARY');                   // onde começam os dados
+const end = js.indexOf("document.getElementById('today')");   // onde começa o código da página
+if (start &lt; 0 || end &lt; 0 || end &lt; start) { console.error('marcadores do script nao encontrados'); process.exit(2); }
+const code = js.slice(start, end) +
+  ';\n__out = JSON.stringify({GLOSSARY, SECTIONS, CATEGORIES, GROUP_LABELS});';
+const ctx = {__out: null};
+vm.runInNewContext(code, ctx, {timeout: 10000});              // roda isolado, com limite de 10 s
+process.stdout.write(ctx.__out);                              // devolve os dados como JSON
+"""
+
+
+def _load_js_data(html_path: Path) -&gt; dict:
+    # chama o programa "node" passando o script acima e o caminho do HTML
+    out = subprocess.run(
+        ["node", "-e", _NODE_EVAL, str(html_path)],
+        capture_output=True, check=True, timeout=60,   # check=True: se o Node falhar, o Python para com erro
+    )
+    return json.loads(out.stdout.decode("utf-8"))      # JSON → dicionário do Python</code></pre></div></div>
+    <p>As lacunas ganham a marca <code>[MISSING IN KB: …]</code>, e as imagens embutidas saem do HTML.</p>
+    <div class="code"><div class="code-bar"><span class="label">ingest/cs_kb.py · marcar as lacunas e tirar as imagens do texto</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python"># acha &lt;span class='fill'&gt;[...]&lt;/span&gt;, o jeito do KB marcar "conteúdo a preencher"
+_FILL = re.compile(r"&lt;span class=['\"]fill['\"][^&gt;]*&gt;\s*\[?(.*?)\]?\s*&lt;/span&gt;", re.S)
+
+
+def _text(html: str) -&gt; str:
+    """Texto limpo, com os lembretes do CS (&lt;span class='fill'&gt;[...]&lt;/span&gt;) marcados como lacuna,
+    para a IA dizer que a informação falta em vez de repetir o lembrete como se fosse resposta."""
+    return html_to_text(_FILL.sub(lambda m: f"[MISSING IN KB: {m.group(1)}]", html))
+
+
+def _has_fill(html: str) -&gt; bool:
+    return _FILL.search(html) is not None      # True se a ficha tem alguma lacuna
+
+
+# imagem embutida no HTML: "data:image/png;base64,iVBORw0..." (a imagem escrita como texto)
+_DATA_URI = re.compile(r"data:(image/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)")
+
+
+def _pull_images(html: str, assets: dict[str, Asset]) -&gt; tuple[str, list[str]]:
+    """Troca cada data URI por `asset:&lt;sha256&gt;` e devolve a lista de sha256 na ordem."""
+    shas: list[str] = []
+
+    def repl(m: re.Match) -&gt; str:
+        mime, b64 = m.group(1), m.group(2)
+        raw = base64.b64decode(b64)                  # texto base64 → bytes da imagem
+        sha = hashlib.sha256(raw).hexdigest()        # impressão digital da imagem
+        if sha not in assets:                        # imagem repetida entra uma vez só
+            assets[sha] = Asset(sha256=sha, mime=mime, ext=_EXT[mime], data=raw)
+        shas.append(sha)
+        return f"asset:{sha}"                        # no HTML fica só a referência, não os 6,7 MB
+
+    return _DATA_URI.sub(repl, html), shas</code></pre></div></div>
+    <p><code>extract</code> monta as fichas: os pares dos tópicos, os termos do glossário e os fluxos do Quick Decision
+    Guide.</p>
+    <div class="code"><div class="code-bar"><span class="label">ingest/cs_kb.py · extract: monta as 328 fichas</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python">def extract(html_path: Path) -&gt; tuple[list[Chunk], dict[str, Asset]]:
+    data = _load_js_data(html_path)                  # GLOSSARY, SECTIONS, CATEGORIES, GROUP_LABELS
+    assets: dict[str, Asset] = {}
+    chunks: list[Chunk] = []
+
+    # mapa "título do tópico → nome da categoria"
+    topic_to_category = {
+        t: c["label"] for c in data["CATEGORIES"] for t in c["topics"]
+    }
+
+    # 1) Pares pergunta/resposta dos tópicos.
+    for s in data["SECTIONS"]:                       # 59 tópicos
+        category = topic_to_category.get(s["title"]) or data["GROUP_LABELS"].get(s.get("group"), "")
+        for question, answer_html in s["qa"]:        # cada par vira uma ficha (293 no total)
+            html, shas = _pull_images(answer_html, assets)
+            chunks.append(Chunk(
+                kind="qa",
+                topic_code=s.get("code"),
+                topic_title=s["title"],
+                topic_desc=s.get("desc"),
+                category=category,
+                question=html_to_text(question),
+                content_html=html,
+                content_text=_text(html),            # texto limpo com [MISSING IN KB: ...]
+                has_placeholder=_has_fill(answer_html),
+                asset_shas=shas,
+            ))
+
+    # 2) Glossário: um termo por ficha.
+    for term, definition in data["GLOSSARY"]:        # 28 termos
+        html, shas = _pull_images(definition, assets)
+        chunks.append(Chunk(kind="glossary", topic_code=None, topic_title="Terminology",
+            # ... (mesma ideia: categoria "Terminology", texto limpo, lacuna, imagens)
+        ))
+
+    # 3) Quick Decision Guide: um fluxo por ficha (HTML estático, antes do &lt;script&gt;).
+    raw = html_path.read_text(encoding="utf-8")
+    soup = BeautifulSoup(raw[: raw.find("&lt;script&gt;")], "lxml")   # só a parte de HTML fixo
+    for panel in soup.select(".qdg-panel"):          # 7 painéis = 7 fluxos
+        head = panel.select_one(".qdg-panel-head")
+        title = head.select_one("h2").get_text(" ", strip=True)
+        # ... (vira Chunk(kind="flow", topic_title="Quick Decision Guide", question=title, ...))
+
+    return chunks, assets</code></pre></div></div>
+
+    <h3><code>ingest/load.py</code></h3>
+    <p>Grava uma versão do KB no banco, sem vetores ainda. É a caixa "Carga" do desenho.</p>
+    <p>Primeiro, as opções do comando, a leitura do <code>.env</code> e a extração.</p>
+    <div class="code"><div class="code-bar"><span class="label">ingest/load.py · preparar a carga</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python">def sha256_file(path: Path) -&gt; str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:                       # abre o arquivo em bytes; "with" fecha sozinho
+        for block in iter(lambda: f.read(1 &lt;&lt; 20), b""):   # lê de 1 MB em 1 MB (1 &lt;&lt; 20 = 1.048.576)
+            h.update(block)
+    return h.hexdigest()                             # a impressão digital do HTML inteiro
+
+
+def main() -&gt; None:
+    ap = argparse.ArgumentParser(description="Carrega uma versão do KB do CS no banco rag_cs.")
+    ap.add_argument("html", type=Path, help="ex.: data/kb/v4.39/HTML.html")
+    ap.add_argument("--activate", action="store_true", help="marca esta versão como a ativa")
+    ap.add_argument("--dry-run", action="store_true", help="faz tudo e desfaz no fim (ensaio)")
+    args = ap.parse_args()
+
+    load_dotenv(ROOT / ".env")                       # lê PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD
+    html_path = args.html.resolve()
+    version = html_path.parent.name                  # data/kb/v4.39/HTML.html → "v4.39"
+    rel_path = html_path.relative_to(ROOT).as_posix()
+    file_sha = sha256_file(html_path)
+
+    print(f"Lendo {rel_path} (versão {version})...")
+    chunks, assets = cs_kb.extract(html_path)        # o leitor do CS faz a extração
+    print(f"  {len(chunks)} fichas, {len(assets)} imagens extraídas")</code></pre></div></div>
+    <p>Depois, a versão: se já existe com o mesmo arquivo, só completa; se o arquivo mudou, recusa.</p>
+    <div class="code"><div class="code-bar"><span class="label">ingest/load.py · a versão: nova ou completar a existente</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python">    # Sem argumentos, o psycopg usa PGHOST/PGPORT/PGDATABASE/PGUSER/PGPASSWORD do ambiente (.env).
+    with psycopg.connect() as conn:                  # abre a conexão com o banco
+        with conn.cursor() as cur:                   # o "cursor" é quem manda os comandos SQL
+            cur.execute("SET client_encoding = 'UTF8'")
+
+            # 1) A versão (source)
+            cur.execute(
+                "SELECT id, file_sha256 FROM source WHERE name = %s AND version = %s",
+                (cs_kb.SOURCE_NAME, version),        # %s = lugar do valor; o psycopg encaixa com segurança
+            )
+            row = cur.fetchone()
+            if row and row[1] != file_sha:           # mesma versão, arquivo diferente: recusa
+                raise SystemExit(
+                    f"ERRO: a versão {version} já foi carregada com outro arquivo. "
+                    "Versão nova do KB = pasta nova em data/kb/."
+                )
+            if row:                                  # já existe: só completa o que faltar
+                source_id = row[0]
+                print(f"  versão {version} já existe (id {source_id}): completando o que faltar")
+            else:                                    # não existe: cria e pega o id novo
+                cur.execute(
+                    "INSERT INTO source (name, version, file_path, file_sha256) VALUES (%s,%s,%s,%s) RETURNING id",
+                    (cs_kb.SOURCE_NAME, version, rel_path, file_sha),
+                )
+                source_id = cur.fetchone()[0]</code></pre></div></div>
+    <p>Imagens e fichas entram com <code>ON CONFLICT DO NOTHING</code>: o que já existe é ignorado, sem erro.</p>
+    <div class="code"><div class="code-bar"><span class="label">ingest/load.py · imagens e fichas sem duplicar</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python">            # 2) Imagens: uma vez só por sha256
+            for a in assets.values():
+                cur.execute(
+                    "INSERT INTO asset (sha256, mime, bytes) VALUES (%s,%s,%s) "
+                    "ON CONFLICT (sha256) DO NOTHING",       # já existe? ignora, sem erro
+                    (a.sha256, a.mime, a.data),
+                )
+            # pega o id de cada imagem (das novas e das que já estavam lá)
+            cur.execute("SELECT sha256, id FROM asset WHERE sha256 = ANY(%s)", (list(assets),))
+            asset_id = dict(cur.fetchall())
+
+            # 3) Fichas + ligação com as imagens
+            new_chunks = 0
+            for c in chunks:
+                cur.execute(
+                    """INSERT INTO chunk (source_id, kind, topic_code, topic_title, category, question,
+                                          content_text, content_html, has_placeholder, content_hash)
+                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                       ON CONFLICT (source_id, content_hash) DO NOTHING
+                       RETURNING id""",
+                    (source_id, c.kind, c.topic_code, c.topic_title, c.category, c.question,
+                     c.content_text, c.content_html, c.has_placeholder, c.content_hash),
+                )
+                got = cur.fetchone()
+                if got:                              # entrou agora: conta como nova
+                    new_chunks += 1
+                    chunk_id = got[0]
+                else:                                # já existia: busca o id dela
+                    cur.execute(
+                        "SELECT id FROM chunk WHERE source_id = %s AND content_hash = %s",
+                        (source_id, c.content_hash),
+                    )
+                    chunk_id = cur.fetchone()[0]
+                for pos, sha in enumerate(c.asset_shas, 1):   # liga a ficha às imagens, na ordem 1, 2, 3...
+                    cur.execute(
+                        "INSERT INTO chunk_asset (chunk_id, asset_id, position) VALUES (%s,%s,%s) "
+                        "ON CONFLICT DO NOTHING",
+                        (chunk_id, asset_id[sha], pos),
+                    )</code></pre></div></div>
+    <p>No fim: ativa a versão (se pedido) e grava, ou desfaz no ensaio.</p>
+    <div class="code"><div class="code-bar"><span class="label">ingest/load.py · ativar, conferir e gravar (ou desfazer)</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python">            # 4) Versão ativa: só uma por base
+            if args.activate:
+                cur.execute(
+                    # "is_active = (id = X)": vira true só na linha X e false em todas as outras
+                    "UPDATE source SET is_active = (id = %s) WHERE name = %s",
+                    (source_id, cs_kb.SOURCE_NAME),
+                )
+
+            # 5) Conferência, lida do próprio banco
+            # ... (conta fichas por tipo, lacunas, fichas sem vetor e imagens, e imprime o resumo)
+
+        if args.dry_run:
+            conn.rollback()                          # ensaio: desfaz tudo o que a transação fez
+            print("\nENSAIO (--dry-run): nada foi gravado. Rode sem --dry-run para gravar.")
+        else:
+            conn.commit()                            # de verdade: grava tudo de uma vez
+            print("\nGravado.")</code></pre></div></div>
+
+    <h3><code>rag/embedding.py</code></h3>
+    <p>O único lugar com o modelo de vetores e a fórmula do texto. A carga das fichas e a busca das perguntas passam por
+    aqui. Aparece duas vezes no desenho.</p>
+    <div class="code"><div class="code-bar"><span class="label">rag/embedding.py · o arquivo inteiro</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python">MODEL_NAME = "BAAI/bge-m3"   # 1024 dimensões, multilíngue (PT/EN), licença MIT
+DIM = 1024
+MAX_TOKENS = 1024            # a maior ficha tem ~700 tokens; limitar economiza memória
+
+
+def chunk_embed_text(category: str, topic_title: str, question: str, content_text: str) -&gt; str:
+    """Texto que vira vetor: contexto do tópico + pergunta + resposta."""
+    # ex.: "Returns › RMA Process\n&lt;pergunta&gt;\n&lt;resposta&gt;": o assunto ajuda a achar a ficha
+    return f"{category} › {topic_title}\n{question}\n{content_text}"
+
+
+@lru_cache(maxsize=1)        # carrega o modelo uma vez só; as chamadas seguintes reaproveitam
+def model():
+    # Import aqui dentro: quem só extrai o HTML não precisa do PyTorch instalado.
+    from sentence_transformers import SentenceTransformer
+
+    m = SentenceTransformer(MODEL_NAME, device="cpu")   # roda no processador, não na placa de vídeo
+    m.max_seq_length = MAX_TOKENS
+    return m
+
+
+def embed(texts: list[str], batch_size: int = 8, progress: bool = False) -&gt; list[list[float]]:
+    """Normalizados (comprimento 1): a distância de cosseno do pgvector fica correta e estável."""
+    vecs = model().encode(
+        # de 8 em 8 textos; normalize = todo vetor com "tamanho" 1
+        texts, batch_size=batch_size, normalize_embeddings=True, show_progress_bar=progress
+    )
+    return [v.tolist() for v in vecs]            # cada vetor vira uma lista comum de 1024 números
+
+
+def to_pg(vec: list[float]) -&gt; str:
+    """Formato de texto que o pgvector entende: '[0.1,0.2,...]' (dispensa biblioteca extra)."""
+    return "[" + ",".join(f"{x:.7f}" for x in vec) + "]"   # 7 casas decimais por número</code></pre></div></div>
+
+    <h3><code>ingest/embed.py</code></h3>
+    <p>Calcula e grava o vetor das fichas da versão ativa que ainda não têm. Seta "←" no desenho.</p>
+    <div class="code"><div class="code-bar"><span class="label">ingest/embed.py · main: vetor para cada ficha que falta</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python">def main() -&gt; None:
+    load_dotenv(ROOT / ".env")
+    with psycopg.connect() as conn, conn.cursor() as cur:
+        # só as fichas da versão ATIVA que ainda estão sem vetor (dá para rodar de novo sem refazer tudo)
+        cur.execute(
+            """SELECT c.id, c.category, c.topic_title, c.question, c.content_text
+               FROM chunk c JOIN source s ON s.id = c.source_id
+               WHERE s.is_active AND c.embedding IS NULL
+               ORDER BY c.id"""
+        )
+        rows = cur.fetchall()
+        if not rows:
+            print("Nada a fazer: todas as fichas da versão ativa já têm vetor.")
+            return
+
+        print(f"{len(rows)} fichas sem vetor. Carregando o modelo {embedding.MODEL_NAME}...")
+        t0 = time.time()
+        embedding.model()                            # carrega o bge-m3 (a parte demorada)
+        print(f"  modelo carregado em {time.time() - t0:.0f}s. Calculando vetores...")
+
+        t1 = time.time()
+        # monta o texto de cada ficha com a MESMA fórmula usada em todo o projeto
+        texts = [embedding.chunk_embed_text(cat, title, q, txt) for _, cat, title, q, txt in rows]
+        vecs = embedding.embed(texts, progress=True)  # mostra uma barra de progresso
+        print(f"  {len(vecs)} vetores em {time.time() - t1:.0f}s")
+
+        for (chunk_id, *_), v in zip(rows, vecs, strict=True):   # strict: as duas listas têm de ter o mesmo tamanho
+            assert len(v) == embedding.DIM                       # trava de segurança: 1024 números
+            cur.execute("UPDATE chunk SET embedding = %s::vector WHERE id = %s", (embedding.to_pg(v), chunk_id))
+
+        # conferência final, lida do banco
+        cur.execute(
+            """SELECT count(*), count(c.embedding)
+               FROM chunk c JOIN source s ON s.id = c.source_id WHERE s.is_active"""
+        )
+        total, with_vec = cur.fetchone()
+        conn.commit()                                # grava tudo numa transação só
+        print(f"\nVersão ativa: {with_vec} de {total} fichas com vetor. Gravado.")</code></pre></div></div>
+
+    <h3><code>rag/search.py</code></h3>
+    <p>A busca. Uma consulta SQL só faz as duas buscas e a fusão. Com <code>text_weight=0.0</code> (o padrão), a parte de
+    texto soma zero e vale só o vetor.</p>
+    <div class="code"><div class="code-bar"><span class="label">rag/search.py · a consulta SQL da busca</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python">CANDIDATES = 20   # quantas fichas cada busca traz antes de juntar
+RRF_K = 60        # constante padrão do Reciprocal Rank Fusion
+
+_SQL = """
+-- q: o vetor da pergunta e a pergunta convertida para busca de texto
+WITH q AS (SELECT %(vec)s::vector AS v, websearch_to_tsquery('english', %(text)s) AS t),
+-- vec: as 20 fichas mais próximas em significado. "&lt;=&gt;" = distância de cosseno do pgvector
+vec AS (
+    SELECT c.id, row_number() OVER (ORDER BY c.embedding &lt;=&gt; q.v) AS rnk,
+           1 - (c.embedding &lt;=&gt; q.v) AS similarity      -- similaridade = 1 - distância
+    FROM chunk c JOIN source s ON s.id = c.source_id, q
+    WHERE s.is_active AND c.embedding IS NOT NULL         -- só a versão ativa
+    ORDER BY c.embedding &lt;=&gt; q.v
+    LIMIT %(n)s
+),
+-- txt: as 20 fichas com mais palavras da pergunta ("@@" = "casa com")
+txt AS (
+    SELECT c.id, row_number() OVER (ORDER BY ts_rank_cd(c.tsv, q.t) DESC, c.id) AS rnk
+    FROM chunk c JOIN source s ON s.id = c.source_id, q
+    WHERE s.is_active AND c.tsv @@ q.t
+    ORDER BY ts_rank_cd(c.tsv, q.t) DESC, c.id
+    LIMIT %(n)s
+),
+-- fused: junta as duas listas (RRF). Nota = 1/(60 + posição no vetor) + peso × 1/(60 + posição no texto)
+fused AS (
+    SELECT coalesce(vec.id, txt.id) AS id,
+           coalesce(1.0 / (%(k)s + vec.rnk), 0) + %(w)s * coalesce(1.0 / (%(k)s + txt.rnk), 0) AS score,
+           vec.rnk AS vec_rank, txt.rnk AS txt_rank, vec.similarity
+    FROM vec FULL JOIN txt ON txt.id = vec.id
+)
+-- resultado: as fichas de maior nota, com todos os campos
+SELECT f.id, f.score, f.vec_rank, f.txt_rank, f.similarity,
+       c.kind, c.topic_code, c.topic_title, c.category, c.question, c.content_text,
+       c.content_html, c.has_placeholder, c.content_hash
+FROM fused f JOIN chunk c ON c.id = f.id
+ORDER BY f.score DESC, f.id
+LIMIT %(top)s
+"""</code></pre></div></div>
+    <p>A função <code>search</code> calcula o vetor da pergunta e roda a consulta.</p>
+    <div class="code"><div class="code-bar"><span class="label">rag/search.py · search e a conexão</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python">def _any_word_query(question: str) -&gt; str:
+    """'qual o email do AR' → 'qual or o or email or do or AR' (sintaxe do websearch_to_tsquery).
+    Sem isso o Postgres exige TODAS as palavras, e pergunta em PT nunca casa com o KB em inglês.
+    Palavras vazias do inglês ('the', 'do'...) o próprio Postgres descarta."""
+    words = re.findall(r"[\w\-]+", question)
+    return " or ".join(w for w in words if w.lower() != "or")
+
+
+def search(
+    conn: psycopg.Connection,
+    question: str,
+    top: int = 5,                # quantas fichas devolver
+    *,                           # daqui para frente, só por nome: search(..., text_weight=0.5)
+    text_mode: str = "any",      # "any" = qualquer palavra · "all" = todas as palavras
+    text_weight: float = 0.0,    # 0 = só vetor (padrão, medido em 09/12/2026: venceu); 1 = mesmo peso
+    vec: str | None = None,      # vetor da pergunta já calculado (a avaliação reaproveita)
+) -&gt; list[Hit]:
+    if vec is None:              # calcula o vetor da pergunta com o mesmo bge-m3 das fichas
+        vec = embedding.to_pg(embedding.embed([question])[0])
+    text = _any_word_query(question) if text_mode == "any" else question
+    with conn.cursor() as cur:
+        cur.execute(
+            _SQL,
+            {"vec": vec, "text": text, "n": CANDIDATES, "k": RRF_K, "w": text_weight, "top": top},
+        )
+        return [Hit(*row) for row in cur.fetchall()]   # cada linha vira um Hit (uma ficha encontrada)
+
+
+def connect() -&gt; psycopg.Connection:
+    load_dotenv(ROOT / ".env")   # dados de conexão do .env (a senha nunca é impressa)
+    return psycopg.connect()</code></pre></div></div>
+
+    <h3><code>rag/llm.py</code></h3>
+    <p>O "G" do RAG: quem escreve a resposta. Isolado de propósito, para trocar de modelo sem mexer no resto.</p>
+    <p>A escolha do gerador vem de variáveis de ambiente.</p>
+    <div class="code"><div class="code-bar"><span class="label">rag/llm.py · configuração e escolha do gerador</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python">DEFAULT_URL = "http://localhost:11434"     # o Ollama escuta nesta porta, nesta máquina
+DEFAULT_MODEL = "llama3.1:8b"
+DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5"
+
+OPTIONS = {
+    "temperature": 0.1,   # baixo = responde sempre parecido e não "inventa" floreio
+    "num_ctx": 8192,      # tamanho da memória de trabalho (tokens): cabe a pergunta + 5 fichas com folga
+}
+
+
+def provider() -&gt; str:
+    # lê LLM_PROVIDER do ambiente; sem nada, usa "ollama"
+    return os.getenv("LLM_PROVIDER", "ollama").strip().lower()
+
+
+def model_name() -&gt; str:
+    if provider() == "claude":
+        return os.getenv("CLAUDE_MODEL", DEFAULT_CLAUDE_MODEL)
+    return os.getenv("OLLAMA_MODEL", DEFAULT_MODEL)     # é aqui que $env:OLLAMA_MODEL='qwen2.5:7b' entra
+
+
+def chat_stream(system: str, user: str) -&gt; Iterator[str]:
+    """Devolve a resposta aos pedaços, conforme o modelo escreve. Quem responde depende de LLM_PROVIDER."""
+    if provider() == "claude":
+        yield from _claude_stream(system, user)
+    else:
+        yield from _ollama_stream(system, user)</code></pre></div></div>
+    <p>O caminho padrão: uma conversa HTTP com o Ollama local.</p>
+    <div class="code"><div class="code-bar"><span class="label">rag/llm.py · conversar com o Ollama</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python">def _ollama_stream(system: str, user: str) -&gt; Iterator[str]:
+    """Manda a conversa ao Ollama e devolve a resposta aos pedaços, conforme o modelo escreve."""
+    url = os.getenv("OLLAMA_URL", DEFAULT_URL).rstrip("/") + "/api/chat"
+    body = {
+        "model": model_name(),
+        # duas mensagens: as regras fixas (system) e as fichas + pergunta (user)
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        "stream": True,                              # mandar a resposta aos pedaços
+        "options": OPTIONS,
+    }
+    req = urllib.request.Request(                    # urllib já vem com o Python: nenhum pacote novo
+        url, data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json"}
+    )
+    try:
+        resp = urllib.request.urlopen(req, timeout=300)   # espera até 5 minutos
+    except OSError as e:
+        raise RuntimeError(
+            f"Não consegui falar com o Ollama em {url}. Ele está aberto (ícone da lhama perto do relógio)? ({e})"
+        ) from e
+    with resp:
+        for line in resp:  # o Ollama manda uma linha JSON por pedaço de texto
+            if not line.strip():
+                continue
+            part = json.loads(line)
+            if "error" in part:
+                raise RuntimeError(f"Ollama: {part['error']}")
+            piece = part.get("message", {}).get("content", "")
+            if piece:
+                yield piece                          # entrega o pedaço para quem chamou, na hora
+            if part.get("done"):                     # o Ollama avisa quando terminou
+                return</code></pre></div></div>
+    <p>O caminho do Claude, escrito em 14/12/2026 e ainda não testado.</p>
+    <div class="code"><div class="code-bar"><span class="label">rag/llm.py · gerador Claude (14/12/2026, ainda não rodou)</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python">def _claude_stream(system: str, user: str) -&gt; Iterator[str]:
+    """Claude pela API da Anthropic (SDK oficial). Mesmo prompt do Llama, para a comparação ser justa."""
+    try:
+        import anthropic                             # o pacote só é exigido quando o Claude é escolhido
+    except ImportError as e:
+        raise RuntimeError(
+            "Falta o pacote 'anthropic' no .venv: .\\.venv\\Scripts\\python -m pip install anthropic"
+        ) from e
+
+    client = anthropic.Anthropic()  # credencial: ANTHROPIC_API_KEY ou o login do `ant auth login`
+    try:
+        with client.beta.messages.stream(
+            model=model_name(),
+            max_tokens=16000,                        # teto de tamanho da resposta
+            system=system,
+            messages=[{"role": "user", "content": user}],
+            output_config={"effort": "low"},  # pergunta e resposta curtas: "low" basta e responde mais rápido
+            # se o filtro de segurança recusar por engano, a própria API refaz com outro modelo
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+        ) as stream:
+            yield from stream.text_stream            # repassa os pedaços conforme chegam
+            final = stream.get_final_message()
+    # cada tipo de falha vira uma mensagem clara em português
+    except anthropic.AuthenticationError as e:
+        raise RuntimeError("Claude: credencial inválida ou ausente (ant auth login ou ANTHROPIC_API_KEY).") from e
+    except anthropic.APIConnectionError as e:
+        raise RuntimeError(f"Claude: sem conexão com a API da Anthropic ({e}).") from e
+    except anthropic.APIStatusError as e:
+        raise RuntimeError(f"Claude: erro {e.status_code} da API ({e.message}).") from e
+    if final.stop_reason == "refusal":
+        yield "\n\n[O modelo recusou responder esta pergunta.]"
+    elif final.stop_reason == "max_tokens":
+        yield "\n\n[Resposta cortada: passou do limite de tamanho.]"</code></pre></div></div>
+
+    <h3><code>rag/answer.py</code></h3>
+    <p>Liga as peças: pergunta → busca → mensagem → modelo. É a caixa "Mensagem para o modelo" do desenho. Aqui mora o
+    prompt v4.</p>
+    <p>As regras fixas. Cada uma nasceu de um erro medido na régua.</p>
+    <div class="code"><div class="code-bar"><span class="label">rag/answer.py · as regras fixas do modelo (prompt de sistema)</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python">TOP = 5    # quantas fichas vão para o modelo
+
+# Instruções fixas para o modelo. Em inglês porque o Llama 8B segue melhor instruções em inglês.
+# Prompt v3 (11/12/2026): o idioma da resposta é decidido pelo CÓDIGO (detect_lang) e dito no fim da mensagem;
+# na v2 o modelo deduzia e errou 13 de 25 perguntas em inglês.
+SYSTEM = """You are the internal knowledge-base assistant of the JEM Customer Services team.
+You answer ONLY from the knowledge-base excerpts given in the user message. Rules:
+1. LANGUAGE: write the whole answer in the language ordered on the last line of the user message.
+2. NEVER translate names of systems, records, fields, tabs, buttons, statuses or codes: write them exactly as in the
+   excerpts (e.g. NetSuite, Sales Order, Item Fulfillment, Credit Memo, Invoice, RMA, Cash Refund, Claim tab,
+   Issue Customer Refund, Pending Receipt), also inside a Portuguese answer.
+3. READ ALL the excerpts before answering. The answer is often spread over several excerpts: combine every relevant
+   fact, and when you give a procedure, include it to the last step.
+4. Use only facts written in the excerpts. Never invent steps, e-mails, names, places, deadlines or policies.
+   If no excerpt describes what was asked, do not build a procedure from related excerpts: say it was not found.
+5. Cite the excerpts you used with their number in square brackets, like [1] or [2][4].
+6. MISSING INFORMATION: follow the "MISSING INFORMATION" note in the user message when there is one.
+7. If the excerpts do not cover the question, say you did not find it in the knowledge base and stop.
+   Do not complete with general knowledge and do not attribute to the knowledge base anything it does not say.
+8. Be practical and short: steps as a numbered list when there is a procedure."""</code></pre></div></div>
+    <p>O idioma é decidido no código, contando palavras comuns de cada língua. Foi essa mudança que levou o idioma errado
+    de 26% para 0%.</p>
+    <div class="code"><div class="code-bar"><span class="label">rag/answer.py · decidir o idioma no código</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python">_MISSING = re.compile(r"\[MISSING IN KB:\s*([^\]]*)\]")   # acha as lacunas marcadas na extração
+
+# Detecção de idioma sem pacote extra: conta palavras comuns de cada língua (aguenta erro de digitação).
+_PT_WORDS = set(
+    "o a os as um uma de do da dos das em no na nos nas para pra pro por com sem que quem qual quais quando como onde "
+    # ... (mais palavras comuns do português, inclusive "vc", "nao", "qnto")
+    "faço fazer posso pode preciso devo quanto qnto tempo meu minha ao aos foi está esta são sao".split()
+)
+_EN_WORDS = set(
+    "the a an of to in on for with without what who which when how where why is are was do does did can could should "
+    # ... (mais palavras comuns do inglês, inclusive "wats", "dont", "cant")
+    "get got from at by be been there their wats whats hasnt dont cant".split()
+)
+
+# a ordem de idioma que vai na ÚLTIMA linha da mensagem para o modelo
+LANG_ORDER = {
+    "pt": "Escreva a resposta inteira em português do Brasil (mantenha os nomes de sistema em inglês).",
+    "en": "Write the whole answer in English.",
+}
+
+# Frase pronta para a lacuna, no idioma da resposta (modelo pequeno segue melhor um modelo de frase).
+GAP_SENTENCE = {
+    "pt": "A base de conhecimento cita isso, mas ainda não foi preenchido: {items}. Confirme com seu supervisor.",
+    "en": "The knowledge base mentions this, but it has not been filled in yet: {items}. Please confirm with your supervisor.",
+}
+
+
+def detect_lang(text: str) -&gt; str:
+    words = re.findall(r"[a-zà-ú']+", text.lower())
+    # pontos para o português: palavras da lista + 2 pontos por letra acentuada (ã, ç, é...)
+    pt = sum(w in _PT_WORDS for w in words) + 2 * len(re.findall(r"[ãõçáéíóúâêô]", text.lower()))
+    en = sum(w in _EN_WORDS for w in words)
+    return "pt" if pt &gt; en else "en"                 # empate vai para o inglês</code></pre></div></div>
+    <p><code>build_prompt</code> numera as fichas, põe o aviso de lacuna (só se a lacuna está na 1ª) e termina com a
+    pergunta e a ordem de idioma.</p>
+    <div class="code"><div class="code-bar"><span class="label">rag/answer.py · montar a mensagem (prompt v4) e responder</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python">def build_prompt(question: str, hits: list[Hit], lang: str | None = None) -&gt; str:
+    lang = lang or detect_lang(question)
+    blocks, gaps = [], []
+    for i, h in enumerate(hits, 1):                  # numera as fichas: [1], [2]... (é o que o modelo cita)
+        head = f"[{i}] {h.topic_title}" + (f" ({h.topic_code})" if h.topic_code else "")
+        # lacunas desta ficha, sem repetir (dict.fromkeys mantém a ordem e tira duplicadas)
+        missing = list(dict.fromkeys(m.strip() for m in _MISSING.findall(h.content_text)))
+        # Prompt v4: o aviso de lacuna só vale para a 1ª ficha (a mais parecida com a pergunta). Na v3 ia para
+        # qualquer ficha e o 8B anunciava lacuna em perguntas de outro assunto; nas perguntas de lacuna da régua a
+        # ficha com a lacuna veio sempre em 1º. O marcador [MISSING IN KB] continua no texto das outras fichas.
+        if missing and i == 1:
+            gaps.append(f"[{i}]: {'; '.join(missing)}")
+        blocks.append(f"{head}\nQ: {h.question}\nA: {h.content_text}")
+    parts = ["KNOWLEDGE-BASE EXCERPTS:", "\n\n".join(blocks)]
+    if gaps:                                         # só entra quando a 1ª ficha tem lacuna
+        parts.append(
+            "MISSING INFORMATION: the knowledge base marks these items as NOT FILLED IN YET:\n- "
+            + "\n- ".join(gaps)
+            + "\nIf the question asks for one of these items (or depends on it), do NOT say \"not found\". "
+            "Start the answer with this sentence, filling in the item: \""
+            + GAP_SENTENCE[lang]                     # a frase pronta, no idioma certo
+            + "\" Then give the related facts the excerpts do have. Never guess the missing value. "
+            "If the question is about something else, ignore this note."
+        )
+    parts += [f"QUESTION: {question}", LANG_ORDER[lang]]   # pergunta e, por último, a ordem de idioma
+    return "\n\n".join(parts)
+
+
+def answer(conn, question: str, top: int = TOP) -&gt; tuple[list[Hit], Iterator[str]]:
+    """Devolve as fichas usadas e a resposta em pedaços (para mostrar enquanto o modelo escreve)."""
+    hits = search(conn, question, top=top)           # R: recupera as 5 fichas
+    return hits, llm.chat_stream(SYSTEM, build_prompt(question, hits))   # G: o modelo escreve</code></pre></div></div>
+
+    <h3><code>rag/eval_answers.py</code></h3>
+    <p>Passa a régua inteira pelo RAG completo e grava um arquivo para o agent <code>rag-judge</code>. É a faixa de
+    medição do desenho.</p>
+    <div class="code"><div class="code-bar"><span class="label">rag/eval_answers.py · main: as 50 perguntas pelo RAG</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-python"><code class="language-python">def main(path: Path) -&gt; None:
+    sys.stdout.reconfigure(encoding="utf-8")         # acentos certos no PowerShell
+    # lê a régua: uma pergunta por linha (formato JSON Lines)
+    qs = [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    model = llm.model_name()
+    dest = ROOT / "eval" / "results"
+    dest.mkdir(parents=True, exist_ok=True)
+    # nome do arquivo com data, hora e modelo ("llama3.1:8b" vira "llama3.1-8b": ":" não pode em nome de arquivo)
+    out = dest / f"{datetime.now():%Y%m%d_%H%M}_answers_{re.sub(r'[^\w.-]', '-', model)}.jsonl"
+    print(f"{len(qs)} perguntas · modelo {model} · saída {out}")
+
+    with connect() as conn, out.open("w", encoding="utf-8") as f:
+        for n, q in enumerate(qs, 1):
+            t0 = time.perf_counter()
+            hits = search(conn, q["question"], top=TOP)
+            t_search = time.perf_counter() - t0
+            # junta os pedaços numa resposta só (aqui não precisa mostrar enquanto escreve)
+            answer = "".join(llm.chat_stream(SYSTEM, build_prompt(q["question"], hits)))
+            total = time.perf_counter() - t0
+            expected = set(q.get("expected") or [])  # hashes das fichas certas, segundo a régua
+            row = {
+                "id": q["id"], "lang": q["lang"], "style": q["style"], "answerable": q["answerable"],
+                "question": q["question"], "expected_note": q.get("expected_note", ""),
+                # a busca trouxe pelo menos uma ficha certa?
+                "retrieval_hit": any(h.content_hash in expected for h in hits) if expected else None,
+                "chunks": [
+                    # ... (as 5 fichas: n, code, title, question, text, has_gap e expected = era a ficha certa)
+                ],
+                "answer": answer, "model": model,
+                "seconds": {"search": round(t_search, 1), "total": round(total, 1)},
+            }
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            f.flush()                                # grava já: se cair no meio, o que rodou não se perde
+            print(f"[{n:2}/{len(qs)}] {q['id']} {q['answerable']:12} {total:5.1f}s  {answer[:70]!r}")
+    print(f"\nPronto: {out}")</code></pre></div></div>
+
+    <h3>Arquivos auxiliares</h3>
+    <ul class="files">
+      <li><code>ingest/preview.py</code>: roda a extração sem tocar no banco e gera <code>chunks.jsonl</code>,
+      <code>chunks_text.jsonl</code>, <code>assets/</code> e <code>preview.html</code>.</li>
+      <li><code>rag/eval_retrieval.py</code>: mede a busca contra a régua em 5 variantes e grava o relatório
+      <code>_retrieval.md</code>.</li>
+      <li><code>ingest/__init__.py</code> e <code>rag/__init__.py</code>: marcam as pastas como pacotes Python.</li>
+      <li><code>requirements.txt</code>: os pacotes do projeto (psycopg, beautifulsoup4, lxml, python-dotenv,
+      sentence-transformers) e o aviso de instalar o PyTorch CPU antes.</li>
+      <li><code>.env</code>: dados de conexão com o banco (os valores não aparecem aqui). <code>.gitignore</code>: deixa
+      de fora <code>.env</code>, <code>.venv/</code>, <code>__pycache__/</code> e as extrações.</li>
+      <li><code>.claude/agents/kb-auditor.md</code>: as instruções do agent que escreve a régua e o relatório de lacunas.</li>
+      <li><code>.claude/agents/rag-judge.md</code>: as instruções do agent que dá nota às respostas.</li>
+      <li><code>.claude/skills/rag-eval/SKILL.md</code>: o roteiro para medir antes e depois de qualquer mudança.</li>
+      <li><code>eval/questions_v4.39.jsonl</code> e <code>eval/kb_gaps_v4.39.md</code>: a régua e o retorno para o CS.</li>
+      <li><code>bubble_mockup.html</code>: o desenho do bubble, hoje só demonstração.</li>
+      <li><code>relatorio_teste_rag.html</code>: o relatório para o chefe.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="rodar" class="band">
+  <div class="wrap">
+    <h2>Como rodar hoje</h2>
+    <p>Do zero até ver uma resposta. Antes de tudo, confira o prompt do PowerShell: ele tem de mostrar
+    <code>PS C:\Claude\Projects\RAG - CS - LOCAL TEST&gt;</code>. Se mostrar <code>C:\WINDOWS\System32</code>, o
+    <code>cd</code> não rodou.</p>
+    <div class="code"><div class="code-bar"><span class="label">PowerShell · do zero até ver respondendo</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-powershell"><code class="language-powershell"># 1) sempre primeiro: ir para a pasta do projeto (o prompt passa a mostrar PS C:\Claude\Projects\RAG - CS - LOCAL TEST&gt;)
+cd "C:\Claude\Projects\RAG - CS - LOCAL TEST"
+
+# 2) conferir se o Postgres está ligado (Status deve ser "Running")
+Get-Service postgresql-x64-18
+
+# 3) conferir se o Ollama está aberto e com os modelos (deve listar llama3.1:8b e qwen2.5:7b)
+ollama list
+
+# 4) uma pergunta (a 1ª demora mais: carrega o bge-m3)
+.\.venv\Scripts\python -m rag.answer "qual o prazo para abrir um carrier claim?"
+
+# 5) só a busca, sem o modelo (mostra as 5 fichas e a similaridade)
+.\.venv\Scripts\python -m rag.search "wrong item shipped to customer"
+
+# 6) régua completa das respostas (~10 min) e depois o agent rag-judge
+.\.venv\Scripts\python -m rag.eval_answers eval\questions_v4.39.jsonl</code></pre></div></div>
+    <ul>
+      <li>Erro "Não consegui falar com o Ollama": abra o Ollama (ícone da lhama perto do relógio) e tente de novo.</li>
+      <li>Para usar o Qwen nesta janela: <code>$env:OLLAMA_MODEL='qwen2.5:7b'</code> antes do comando.</li>
+      <li>Para o Claude: só depois de instalar o pacote e configurar a credencial (ver o passo de 14/12/2026).</li>
+    </ul>
+    <h3>Quando chegar uma versão nova do KB</h3>
+    <div class="code"><div class="code-bar"><span class="label">PowerShell · versão nova do KB (ex.: v4.40)</span><button type="button" class="copy">Copiar</button><span class="copy-status" aria-live="polite"></span></div><div class="pre-wrap"><pre class="language-powershell"><code class="language-powershell">cd "C:\Claude\Projects\RAG - CS - LOCAL TEST"
+# a versão nova vai numa pasta nova: data\kb\v4.40\HTML.html (nunca sobrescrever a v4.39)
+.\.venv\Scripts\python -m ingest.preview data\kb\v4.40\HTML.html
+.\.venv\Scripts\python -m ingest.load data\kb\v4.40\HTML.html --dry-run
+.\.venv\Scripts\python -m ingest.load data\kb\v4.40\HTML.html --activate
+.\.venv\Scripts\python -m ingest.embed
+# régua nova da versão: agent kb-auditor; depois medir (skill rag-eval)
+.\.venv\Scripts\python -m rag.eval_retrieval eval\questions_v4.40.jsonl</code></pre></div></div>
+  </div>
+</section>
+
+<section id="pendencias">
+  <div class="wrap">
+    <h2>Próximos passos e pendências</h2>
+    <h3>Esperando a Maynara trazer</h3>
+    <ul>
+      <li>Como o app do Ernandes chama serviços de fora (HTTP? formato de plug-in?) e se tem login.</li>
+      <li>O que é "o IBM" (servidor próprio, IBM Cloud, watsonx) e como é a máquina de produção (GPU e memória decidem o
+      tamanho do modelo).</li>
+      <li>A reação do chefe ao relatório.</li>
+    </ul>
+    <h3>Dá para fazer sem depender deles</h3>
+    <ul>
+      <li>Testar o Claude Sonnet: instalar o pacote <code>anthropic</code>, configurar a credencial, rodar a régua com
+      <code>LLM_PROVIDER=claude</code> e o <code>rag-judge</code>, e comparar com o Llama.</li>
+      <li>Servidor FastAPI: <code>/ask</code> com streaming, <code>/asset/{id}</code>, <code>/feedback</code>,
+      <code>/health</code>, já com parâmetro de base/área (várias áreas).</li>
+      <li>Melhorar a busca nas 3–6 perguntas que ela erra (q07 Blind Shipping etc.).</li>
+      <li>Corrigir a régua: q02, q08, q16, q23.</li>
+    </ul>
+    <h3>Pendências</h3>
+    <ul>
+      <li>Extração: blocos grudados em algumas fichas (WF-01: "…replacement order).Case 2"). Corrigir em
+      <code>html_to_text</code> e recarregar. As fichas mudam de hash: rodar load + embed + a régua.</li>
+      <li>Bubble: decisões em aberto, sem pressa (virou demonstração).</li>
+      <li>Revisar 10–15 perguntas da régua (soam reais?) e decidir se o <code>kb_gaps_v4.39.md</code> (14 contradições e
+      as que o juiz achou) vai ao time de CS.</li>
+      <li>Criar a skill <code>kb-ingest</code> e acrescentar à skill <code>rag-eval</code> o passo das respostas
+      (<code>rag.eval_answers</code> + <code>rag-judge</code>).</li>
+    </ul>
+  </div>
+</section>
+
+<section id="historico" class="band">
+  <div class="wrap">
+    <h2>Histórico do guia</h2>
+    <ul>
+      <li><b>14/12/2026</b>: primeira versão. Passos 1 a 8, mudança de rumo de 11/12, rodadas de prompt, Llama contra
+      Qwen, relatório, gerador Claude Sonnet (ainda não rodou) e 10 arquivos de código comentados.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Guia de estudo do projeto RAG - CS - LOCAL TEST. Fontes: CLAUDE.md do projeto, memória do projeto,
+  código e resultados em <code>eval/results/</code>.</div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-powershell.min.js"></script>
+<script>
+{
+  const boxes = document.querySelectorAll('.code');
+  boxes.forEach(function (box) {
+    const btn = box.querySelector('button.copy');
+    const status = box.querySelector('.copy-status');
+    const code = box.querySelector('code');
+    let timer = null;
+    btn.addEventListener('click', async function () {
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        status.textContent = 'Copiado';
+      } catch (e) {
+        status.textContent = 'Não deu para copiar';
+      }
+      clearTimeout(timer);
+      timer = setTimeout(function () { status.textContent = ''; }, 2500);
+    });
+  });
+}
+</script>
+</body>
+</html>

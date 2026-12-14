@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste do RAG do CS</title>
+<meta name="claude:search" content="Relatório do teste prático de um assistente de perguntas e respostas (RAG) sobre a base de conhecimento do Customer Services, rodando com um modelo de IA local. Mostra como funciona, a evolução das rodadas de teste, a comparação entre Llama e Qwen, exemplos reais de respostas, prós e contras e o panorama atual. Página de relatório com barras comparativas e cartões de exemplo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#55606b,#a3adb7);--line:light-dark(#dde2e7,#2a323a);--panel:light-dark(#f4f6f8,#171d23);--slate:light-dark(#3d4a57,#8d9aa8);--yel:#ffd84a;--good:light-dark(#1f7a4d,#5fd39b);--bad:light-dark(#b3261e,#ff8a80);--llama:light-dark(#101418,#eef1f4);--qwen:light-dark(#8d9aa8,#5d6b78)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;margin:0 0 18px;max-width:20ch}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;font-weight:800;margin:0 0 8px}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.lead{font-size:18px;max-width:62ch}
+.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-size:14px;font-weight:700;white-space:nowrap}
+.scroll a{flex:none;color:var(--ink);text-decoration:none}
+.scroll a:hover{text-decoration:underline}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.big{background:var(--yel);color:#101418;padding:22px 24px;border-radius:6px}
+.big b{display:block;font-size:clamp(56px,9vw,96px);line-height:1;font-weight:800}
+.big span{font-size:17px;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);margin-top:16px;border:1px solid var(--line)}
+.kpis div{background:var(--bg);padding:14px 16px}
+.kpis b{display:block;font-size:28px;font-weight:800;line-height:1.1}
+.kpis span{font-size:14px;color:var(--mute)}
+.alt{background:var(--panel)}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:20px;counter-reset:s}
+@media(max-width:860px){.flow{grid-template-columns:minmax(0,1fr)}}
+.flow div{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:14px;position:relative}
+.flow div b{display:block;margin-bottom:4px}
+.flow div span{font-size:14px;color:var(--mute)}
+.rows{display:grid;gap:14px;margin-top:18px}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:6px 16px;align-items:center}
+@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr)}}
+.row .lab{font-weight:700;font-size:15px}
+.row .lab small{display:block;font-weight:500;color:var(--mute);font-size:13px}
+.bars{display:grid;gap:4px}
+.bar{display:flex;align-items:center;gap:8px;font-size:14px}
+.bar i{display:block;height:20px;border-radius:3px;background:var(--slate)}
+.bar.best i{background:var(--ink)}
+.bar.best em{font-style:normal;font-weight:800}
+.bar em{font-style:normal;white-space:nowrap}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3vw,40px)}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.ex{display:grid;gap:16px;margin-top:18px}
+.card{border:1px solid var(--line);border-radius:6px;background:var(--bg);overflow:hidden}
+.card header{display:flex;gap:10px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
+.card header b{font-size:15px}
+.tag{font-size:13px;font-weight:800;padding:2px 8px;border-radius:3px;white-space:nowrap}
+.tag.ok{color:var(--good);border:1px solid var(--good)}
+.tag.ko{color:var(--bad);border:1px solid var(--bad)}
+.q{padding:12px 16px 0;font-weight:700}
+.a{padding:8px 16px 12px;font-size:15px;white-space:pre-line}
+.a.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;white-space:normal}
+@media(max-width:700px){.a.two{grid-template-columns:minmax(0,1fr)}}
+.a.two div{white-space:pre-line}
+.a.two h4{margin:0 0 4px;font-size:14px}
+.why{padding:10px 16px;background:var(--panel);font-size:14px;color:var(--mute)}
+ul{margin:8px 0 0;padding-left:20px}
+li{margin-bottom:6px}
+.pc h3{font-size:20px}
+.status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.5vw,32px);margin-top:16px}
+@media(max-width:860px){.status{grid-template-columns:minmax(0,1fr)}}
+.status h3{padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.next{counter-reset:n;list-style:none;padding:0;display:grid;gap:12px;margin-top:16px}
+.next li{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:8px;margin:0}
+.next li::before{counter-increment:n;content:counter(n);font-weight:800;font-size:20px;line-height:1.3}
+footer{border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+
+<nav class="scroll" aria-label="Seções">
+  <a href="#resumo">Resumo</a><a href="#como">Como funciona</a><a href="#rodadas">Rodadas</a><a href="#modelos">Llama × Qwen</a><a href="#exemplos">Exemplos</a><a href="#pros">Prós e contras</a><a href="#panorama">Panorama</a><a href="#proximos">Próximos passos</a>
+</nav>
+
+<section class="band" id="resumo">
+  <div class="wrap hero">
+    <div>
+      <p class="mute small">Teste local · base de conhecimento do Customer Services v4.39 · 11/12/2026</p>
+      <h1>O assistente do CS já responde de verdade, com uma IA rodando no próprio notebook</h1>
+      <p class="lead">Testamos o assistente com 50 perguntas reais de atendimento, em português e em inglês. Nada sai da máquina: a busca, o banco e o modelo de IA (Llama 3.1 da Meta) rodam localmente. Ele acerta a ficha certa quase sempre e responde bem na maior parte das vezes. Ainda <b>inventa em 1 de cada 10 respostas</b>, o que pede um modelo maior antes de ir para a frente do atendente.</p>
+      <p class="mute small">Decisão pedida: nenhuma por enquanto. Este teste fica como modelo para encaixar no app de Engenharia e replicar para as outras áreas, quando sair a definição da integração e da IBM.</p>
+    </div>
+    <div>
+      <div class="big"><b>62%</b><span>das respostas completas e corretas, com o Llama 3.1 8B depois de 3 rodadas de ajuste (eram 50%)</span></div>
+      <div class="kpis">
+        <div><b>97%</b><span>a ficha certa veio entre as 5 que a busca entrega</span></div>
+        <div><b>~10 s</b><span>por resposta, no notebook (mediana)</span></div>
+        <div><b>0%</b><span>respostas no idioma errado (eram 26%)</span></div>
+        <div><b>10%</b><span>respostas com algum fato inventado (eram 14%)</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="como">
+  <div class="wrap">
+    <h2>Como funciona: a IA só responde com o que está na base</h2>
+    <p>O nome técnico é RAG (busca + geração). O modelo não "sabe" nada do CS: a cada pergunta, entregamos a ele as 5 fichas mais parecidas da base e mandamos responder só com elas, citando a ficha de onde tirou cada fato.</p>
+    <div class="flow">
+      <div><b>1. Pergunta</b><span>O atendente escreve em português ou em inglês, do jeito que fala.</span></div>
+      <div><b>2. Vira vetor</b><span>Um modelo local (bge-m3) transforma o texto em números que representam o sentido.</span></div>
+      <div><b>3. Busca</b><span>O banco (Postgres + pgvector) acha as 5 fichas de sentido mais próximo entre as 328 do KB.</span></div>
+      <div><b>4. Resposta</b><span>O Llama 3.1 (via Ollama) escreve a resposta só com as 5 fichas, no idioma da pergunta.</span></div>
+      <div><b>5. Fontes</b><span>A resposta cita [1], [2]… e lista as fichas usadas, para o atendente conferir.</span></div>
+    </div>
+    <p class="mute small" style="margin-top:16px">Base: KB do CS v4.39, com 328 fichas (293 perguntas e respostas, 28 termos do glossário e 7 fluxos do Quick Decision Guide) e 103 imagens. Máquina: notebook com 32 GB de memória e placa de vídeo de 6 GB. Custo de uso: zero, sem API paga.</p>
+  </div>
+</section>
+
+<section class="band" id="rodadas">
+  <div class="wrap">
+    <h2>Três rodadas de ajuste levaram as respostas perfeitas de 50% para 62%</h2>
+    <p>Cada rodada passa as mesmas 50 perguntas pelo assistente. Um agente-juiz separado dá nota a cada resposta (0, 1 ou 2), comparando com as fichas e com a resposta esperada.</p>
+    <div class="rows" id="r-rodadas"></div>
+    <div class="legend"><span style="--c:var(--slate)">rodadas anteriores</span><span style="--c:var(--ink)">rodada atual (3ª)</span></div>
+    <p class="mute small" style="margin-top:14px">Com 50 perguntas, uma pergunta muda o resultado em 2 a 4 pontos: diferenças pequenas são ruído. São reais o idioma resolvido, o fim do aviso de lacuna fora de lugar e a subida das perguntas em português.</p>
+  </div>
+</section>
+
+<section class="band alt" id="modelos">
+  <div class="wrap">
+    <h2>Llama e Qwen empataram, mas o Llama erra de um jeito mais seguro</h2>
+    <p>Testamos também o Qwen 2.5 7B (Alibaba), com as mesmas perguntas e as mesmas instruções. O Qwen completa melhor as respostas que estão no KB, mas comete mais erros graves e inventa quando falta informação na base. <b>Recomendação: seguir com o Llama 3.1 8B.</b></p>
+    <div class="legend"><span style="--c:var(--llama)">Llama 3.1 8B</span><span style="--c:var(--qwen)">Qwen 2.5 7B</span></div>
+    <div class="rows" id="r-modelos"></div>
+    <p class="mute small" style="margin-top:14px">Velocidade igual: cerca de 10 segundos por resposta nos dois. A primeira pergunta depois de ligar leva cerca de 80 s, só para carregar os modelos na memória; num servidor isso acontece uma vez só.</p>
+  </div>
+</section>
+
+<section class="band" id="exemplos">
+  <div class="wrap">
+    <h2>Exemplos reais, sem edição</h2>
+    <p>Respostas copiadas da rodada atual (Llama 3.1 8B). As fichas citadas entre colchetes são as que a busca entregou.</p>
+    <div class="ex" id="r-ex"></div>
+  </div>
+</section>
+
+<section class="band alt" id="pros">
+  <div class="wrap grid2 pc">
+    <div>
+      <h3>Prós</h3>
+      <ul>
+        <li><b>Nada sai da empresa.</b> Base, busca e IA rodam numa máquina nossa. Não precisa de aprovação para mandar conteúdo a terceiros.</li>
+        <li><b>Custo zero de uso:</b> sem API paga por pergunta. Os modelos são gratuitos (Llama: licença da Meta, que permite uso comercial e pede o aviso "Built with Llama" no produto).</li>
+        <li><b>Busca muito boa:</b> a ficha certa vem entre as 5 primeiras em 97% das perguntas, também em português, com a base em inglês.</li>
+        <li><b>Responde no idioma da pergunta</b> e <b>mostra de onde tirou</b> cada fato, para o atendente conferir.</li>
+        <li><b>Sabe dizer "falta na base":</b> aponta as lacunas do KB (por exemplo, o e-mail do AR) em vez de inventar.</li>
+        <li><b>Peças trocáveis:</b> trocar o modelo (Llama, Qwen, um maior ou um da IBM) é só uma configuração. Trocar a base (CS, Engenharia, outras áreas) usa o mesmo motor.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Contras</h3>
+      <ul>
+        <li><b>Ainda inventa em cerca de 10% das respostas.</b> O pior caso: quando a busca não traz a ficha certa, ele adapta um procedimento parecido em vez de dizer que não sabe.</li>
+        <li><b>Deixa fatos de fora:</b> em 12 das 50 perguntas a ficha certa estava lá e faltou um detalhe pedido (um bin, um passo final).</li>
+        <li><b>Traduz nomes de sistema</b> em parte das respostas em português (por exemplo, Sales Order virou "Compra"), o que atrapalha a busca no NetSuite.</li>
+        <li><b>Teto do modelo pequeno:</b> o que cabe num notebook (8 bilhões de parâmetros) chegou a cerca de 6 em 10 respostas perfeitas. Ajustar instruções já rende pouco.</li>
+        <li><b>A qualidade depende do KB:</b> a base tem 21 fichas com lacuna e 14 contradições (por exemplo, quem atende pedido de ETA), e a IA repete o que a base diz.</li>
+        <li><b>Precisa de máquina com placa de vídeo</b> para um modelo maior responder rápido para o time todo.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="panorama">
+  <div class="wrap">
+    <h2>Panorama: o motor está pronto; a casa dele depende da definição do app e da IBM</h2>
+    <div class="status">
+      <div>
+        <h3>Pronto e testado</h3>
+        <ul>
+          <li>Leitura do KB do CS (v4.39) em fichas, com imagens e lacunas marcadas.</li>
+          <li>Banco Postgres 18 + pgvector com as 328 fichas e seus vetores.</li>
+          <li>Busca por sentido (97% de acerto entre as 5 primeiras).</li>
+          <li>Resposta com IA local (Llama 3.1 8B via Ollama), no idioma da pergunta e com citação.</li>
+          <li>Régua de 50 perguntas e juiz automático, para medir cada mudança com números.</li>
+          <li>Desenho do bubble de desktop (mockup).</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Esperando definição</h3>
+        <ul>
+          <li><b>Integração com o app de Engenharia</b> (feito pelo Ernandes): como o app chama serviços de fora e se já tem login. Hoje o bot vive como um serviço que recebe a pergunta e devolve a resposta: é o que o app vai chamar.</li>
+          <li><b>IBM:</b> o que exatamente vai guardar o conteúdo (servidor, nuvem ou watsonx). Isso decide onde ficam o banco e o modelo.</li>
+          <li><b>Máquina de produção:</b> placa de vídeo e memória, que decidem o tamanho do modelo possível.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Ainda a fazer</h3>
+        <ul>
+          <li>Serviço web (API) com resposta em tempo real, imagens do KB e botão de "foi útil?".</li>
+          <li>Base de Engenharia e das outras áreas: cada uma precisa de um leitor da sua fonte e da sua própria régua de perguntas.</li>
+          <li>Melhorar a busca nas perguntas em que ela errou (3 a 6 por rodada).</li>
+          <li>Corrigir 4 perguntas da régua e mandar as 14 contradições do KB para o time de CS.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="proximos">
+  <div class="wrap">
+    <h2>Próximos passos</h2>
+    <ol class="next">
+      <li><span><b>Definir a casa:</b> conversar com o Ernandes sobre como plugar o bot no app, e confirmar o que é a parte da IBM.</span></li>
+      <li><span><b>Testar um modelo maior</b> na máquina de produção, com a mesma régua, para ver quanto sobe dos 62% e quanto cai dos 10% de invenção.</span></li>
+      <li><span><b>Montar o serviço (API)</b> que o app vai chamar, já preparado para várias bases (uma por área).</span></li>
+      <li><span><b>Levar o mesmo motor para Engenharia</b> e depois para as outras áreas, com uma régua de perguntas para cada base.</span></li>
+      <li><span><b>Devolver ao time de CS</b> as lacunas e contradições do KB: corrigir a base melhora todas as respostas.</span></li>
+    </ol>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap mute small">
+    <p>Como foi medido: 50 perguntas escritas a partir do KB (25 em português e 25 em inglês; 38 com resposta na base, 7 sobre lacunas, 5 fora do assunto), com erros de digitação e linguagem de ticket. Nota por resposta: 2 = completa e correta; 1 = parcial ou com um erro pequeno; 0 = errada ou inventada. "Inventou" = algum fato que não está em nenhuma das 5 fichas. Arquivos de cada rodada: pasta eval/results do projeto.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  // Rodadas do Llama 3.1 8B (notas do agente-juiz, 11/12/2026)
+  const rounds = ["1ª: instruções iniciais", "2ª: idioma decidido no código", "3ª: aviso de lacuna só na 1ª ficha"];
+  const rodadas = [
+    {lab: "Respostas completas e corretas", sub: "maior é melhor", v: [50, 58, 62], max: 100, better: "hi"},
+    {lab: "Nota média (0 a 2)", sub: "maior é melhor", v: [1.46, 1.46, 1.56], max: 2, better: "hi", dec: true},
+    {lab: "Respondeu no idioma errado", sub: "menor é melhor", v: [26, 0, 0], max: 30, better: "lo"},
+    {lab: "Inventou algum fato", sub: "menor é melhor", v: [14, 14, 10], max: 30, better: "lo"},
+    {lab: "Traduziu nome de sistema", sub: "menor é melhor", v: [14, 12, 10], max: 30, better: "lo"},
+  ];
+  const fmt = (x, dec) => dec ? x.toFixed(2).replace(".", ",") : x + "%";
+  document.getElementById("r-rodadas").innerHTML = rodadas.map(r => `
+    <div class="row"><div class="lab">${esc(r.lab)}<small>${esc(r.sub)}</small></div>
+      <div class="bars">${r.v.map((x, i) => `
+        <div class="bar${i === 2 ? " best" : ""}"><i style="width:${Math.max(x / r.max * 70, 0.6)}%"></i><em>${fmt(x, r.dec)} · ${esc(rounds[i])}</em></div>`).join("")}
+      </div></div>`).join("");
+
+  // Llama x Qwen, mesmo prompt (3ª rodada)
+  const modelos = [
+    {lab: "Respostas completas e corretas", sub: "maior é melhor", l: 62, q: 64, max: 100},
+    {lab: "Erros graves (nota 0)", sub: "menor é melhor · de 50 respostas", l: 3, q: 7, max: 12, n: true},
+    {lab: "Perguntas sobre lacuna do KB", sub: "nota média 0 a 2 · maior é melhor", l: 1.71, q: 1.14, max: 2, dec: true},
+    {lab: "Perguntas em português", sub: "nota média 0 a 2 · maior é melhor", l: 1.64, q: 1.44, max: 2, dec: true},
+    {lab: "Perguntas em inglês", sub: "nota média 0 a 2 · maior é melhor", l: 1.48, q: 1.56, max: 2, dec: true},
+    {lab: "Inventou algum fato", sub: "menor é melhor", l: 10, q: 12, max: 30},
+  ];
+  const f2 = (x, m) => m.dec ? x.toFixed(2).replace(".", ",") : m.n ? String(x) : x + "%";
+  document.getElementById("r-modelos").innerHTML = modelos.map(m => `
+    <div class="row"><div class="lab">${esc(m.lab)}<small>${esc(m.sub)}</small></div>
+      <div class="bars">
+        <div class="bar"><i style="width:${m.l / m.max * 70}%;background:var(--llama)"></i><em>${f2(m.l, m)} · Llama</em></div>
+        <div class="bar"><i style="width:${m.q / m.max * 70}%;background:var(--qwen)"></i><em>${f2(m.q, m)} · Qwen</em></div>
+      </div></div>`).join("");
+
+  // Exemplos reais (texto copiado das rodadas de 11/12/2026)
+  const ex = [
+    {t: "Pergunta com erro de digitação, em português", ok: true, tag: "Certa",
+     q: "qnto tempo o cliente tem pra reportar DOA e short shipment??",
+     a: "De acordo com os excertos [1] e [2], o cliente tem:\n• 7 dias para reportar um item DOA (Damaged on Arrival);\n• 15 dias para reportar um short shipment.",
+     why: "Bate com a ficha RC-01 (Returns / RMA). Resposta em 6,7 s."},
+    {t: "Informação que falta na base (lacuna)", ok: true, tag: "Certa",
+     q: "What's the AR Team's email address? I need to CC them when I apply a credit memo the customer asked for.",
+     a: "The knowledge base mentions this, but it has not been filled in yet: AR Team email address. Please confirm with your supervisor.\n\nWhen applying a credit memo that the customer requested, the CS team should keep the AR Team email in CC on the reply to the customer, as stated in [1] and [2].",
+     why: "O KB manda copiar o AR, mas o e-mail está em branco. O assistente avisou que falta, em vez de inventar um endereço."},
+    {t: "Pergunta fora do assunto", ok: true, tag: "Certa",
+     q: "Como faço pra pedir férias no time de CS e com quanta antecedência?",
+     a: "Desculpe, mas não encontrei nenhuma informação sobre como pedir férias no time de CS na base de conhecimento fornecida.",
+     why: "O KB não trata de férias. Ele disse que não sabe e parou, sem completar com conhecimento geral."},
+    {t: "Regra de negócio: Llama × Qwen", ok: true, tag: "Llama certo · Qwen errado", two: true,
+     q: "Cliente no telefone dizendo que o painel Honeywell de US$ 1.200 chegou com defeito e quer que eu abra o RMA agora. Posso abrir direto?",
+     l: "Não é possível abrir o RMA diretamente. De acordo com o [1] RMAs (RC-01), para itens da marca Honeywell com valor acima de US$ 300, é necessário abrir um caso diretamente com o fabricante antes de abrir o RMA.",
+     qw: "Sim, você pode abrir o RMA para o painel Honeywell de US$ 1.200 que chegou com defeito. Segue o procedimento:\n1. Verifique se o cliente já abriu um caso diretamente com o fabricante Honeywell…\n2. Abra o RMA no NetSuite…",
+     why: "A regra do KB exige o número do caso Honeywell antes do RMA para itens de US$ 300 ou mais. O Llama seguiu a regra; o Qwen liberou o RMA."},
+    {t: "Quando a busca falha, ele improvisa", ok: false, tag: "Errada",
+     q: "Um cliente revendedor quer que o pedido vá direto pro cliente final dele sem aparecer que fomos nós que enviamos. Como marco isso no NetSuite e o que confiro antes?",
+     a: "Para marcar o pedido para ir direto para o cliente final do revendedor sem aparecer que foi enviado pela JEM, você precisa criar um novo pedido no NetSuite para o cliente final.\n1. Encontre o cliente final no NetSuite.\n2. Clique no botão \"New Sales Order\" na aba \"Sales\".\n3. Inclua o número de pedido da Amazon ou eBay…",
+     why: "O certo é Blind Shipping (SO › Edit › Shipping › Pacejet). A busca não trouxe essa ficha, e o modelo adaptou o procedimento de marketplace em vez de dizer que não encontrou. É o principal risco a resolver."},
+  ];
+  document.getElementById("r-ex").innerHTML = ex.map(e => `
+    <article class="card">
+      <header><b>${esc(e.t)}</b><span class="tag ${e.ok ? "ok" : "ko"}">${esc(e.tag)}</span></header>
+      <div class="q">${esc(e.q)}</div>
+      ${e.two
+        ? `<div class="a two"><div><h4>Llama 3.1 8B</h4>${esc(e.l)}</div><div><h4>Qwen 2.5 7B</h4>${esc(e.qw)}</div></div>`
+        : `<div class="a">${esc(e.a)}</div>`}
+      <div class="why">${esc(e.why)}</div>
+    </article>`).join("");
+}
+</script>
+</body>
+</html>

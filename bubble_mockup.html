@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mockup · CS Bubble (RAG)</title>
+<style>
+:root{--primary:#064D52;--secondary:#13828A;--accent:#44B7BE;--orange:#FE6337;--bg:#F6F8FA;--text:#343434;--muted:#6B7280;--line:#E4E9ED}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Montserrat,"Segoe UI",Arial,sans-serif}
+body{height:100vh;overflow:hidden;background:linear-gradient(135deg,#2b3a4a,#4b5d6e);color:var(--text)}
+.note{position:absolute;top:24px;left:28px;max-width:440px;color:#fff;font-size:13px;line-height:1.6;opacity:.92}
+.note h1{font-size:18px;margin-bottom:8px}
+.note li{margin-left:18px}
+.note kbd{background:rgba(255,255,255,.18);padding:1px 6px;border-radius:4px;font-size:12px}
+.fake-app{position:absolute;top:210px;left:28px;width:520px;height:300px;background:#fff;border-radius:8px;opacity:.18}
+.taskbar{position:absolute;left:0;right:0;bottom:0;height:44px;background:rgba(20,24,30,.92);display:flex;align-items:center;justify-content:flex-end;padding:0 16px;gap:14px;color:#ddd;font-size:12px}
+.tray-icon{width:22px;height:22px;border-radius:50%;background:var(--secondary);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:11px;cursor:pointer}
+.tray-menu{position:absolute;right:70px;bottom:52px;background:#fff;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:13px;display:none;min-width:220px;overflow:hidden}
+.tray-menu div{padding:9px 14px}.tray-menu div:hover{background:var(--bg)}
+.tray-menu .sep{height:1px;padding:0;background:var(--line)}
+
+/* bolha */
+.bubble{position:absolute;right:28px;bottom:70px;width:60px;height:60px;border-radius:50%;background:var(--primary);
+  box-shadow:0 8px 24px rgba(6,77,82,.45);display:flex;align-items:center;justify-content:center;cursor:pointer;
+  transition:transform .2s ease;z-index:5}
+.bubble:hover{transform:scale(1.07)}
+.bubble::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);animation:pulse 2.6s infinite}
+@keyframes pulse{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.45);opacity:0}}
+.bubble svg{width:28px;height:28px;fill:#fff}
+
+/* painel */
+.panel{position:absolute;right:28px;bottom:142px;width:390px;height:590px;max-height:calc(100vh - 170px);background:#fff;border-radius:18px;
+  box-shadow:0 18px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden;
+  transform-origin:bottom right;transition:transform .22s cubic-bezier(.2,.9,.3,1.2),opacity .18s;z-index:6}
+.panel.closed{transform:scale(.2);opacity:0;pointer-events:none}
+.head{background:var(--primary);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px}
+.head .dot{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-weight:800}
+.head b{font-size:14px;display:block}.head span{font-size:11px;opacity:.75}
+.head .x{margin-left:auto;cursor:pointer;opacity:.8;font-size:18px}
+.msgs{flex:1;overflow-y:auto;padding:14px;background:var(--bg);display:flex;flex-direction:column;gap:12px}
+.me{align-self:flex-end;background:var(--secondary);color:#fff;padding:9px 12px;border-radius:14px 14px 4px 14px;font-size:13px;max-width:85%}
+.bot{align-self:flex-start;background:#fff;border:1px solid var(--line);padding:12px 14px;border-radius:14px 14px 14px 4px;font-size:13px;line-height:1.55;max-width:94%}
+.bot h4{font-size:13px;color:var(--primary);margin:8px 0 4px}
+.bot ol,.bot ul{margin-left:18px}.bot li{margin:2px 0}
+.bot table{border-collapse:collapse;font-size:12px;margin:6px 0;width:100%}
+.bot td,.bot th{border:1px solid var(--line);padding:4px 6px;text-align:left}.bot th{background:var(--bg)}
+.src{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:11px;background:#E8F4F5;color:var(--primary);padding:3px 8px;border-radius:12px;cursor:pointer;font-weight:600}
+.img-ph{margin-top:8px;height:74px;border:1px dashed var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px}
+.actions{display:flex;gap:10px;margin-top:8px;font-size:12px;color:var(--muted)}
+.actions span{cursor:pointer}.actions span:hover{color:var(--primary)}
+.missing{border-left:3px solid var(--orange)}
+.missing .tag{display:inline-block;font-size:10px;font-weight:800;color:var(--orange);background:#FFF1EC;padding:2px 6px;border-radius:4px;margin-bottom:6px}
+.input{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:#fff}
+.input input{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;outline:none}
+.input input:focus{border-color:var(--accent)}
+.input button{background:var(--orange);border:0;color:#fff;border-radius:10px;width:42px;cursor:pointer;font-size:16px}
+.foot{font-size:10px;color:var(--muted);text-align:center;padding:0 0 8px;background:#fff}
+</style>
+</head>
+<body>
+
+<div class="note">
+  <h1>Mockup do CS Bubble</h1>
+  Só desenho: nada aqui chama o RAG de verdade.
+  <ul>
+    <li>Clique na <b>bolha</b> (canto inferior direito) para abrir e fechar.</li>
+    <li>Atalho previsto: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Espaço</kbd>, de qualquer programa.</li>
+    <li>Clique no ícone <b>CS</b> da bandeja para ver o menu.</li>
+    <li>A 1ª resposta usa o texto real da ficha WF-01 do KB v4.39, resumido em português.</li>
+    <li>A 2ª mostra como fica quando a informação <b>falta no KB</b>.</li>
+  </ul>
+</div>
+<div class="fake-app"></div>
+
+<div class="panel" id="panel">
+  <div class="head">
+    <div class="dot">CS</div>
+    <div><b>CS Assistant</b><span>Base de conhecimento v4.39 · responde no idioma da pergunta</span></div>
+    <div class="x" onclick="toggle()">×</div>
+  </div>
+  <div class="msgs">
+    <div class="me">mandaram item errado pro cliente, o que faço?</div>
+    <div class="bot">
+      Primeiro confira se o <b>SKU do pedido</b> está correto. Há dois casos:
+      <h4>1. SKU do pedido certo, armazém enviou o item errado</h4>
+      <ol>
+        <li>Peça evidências ao cliente (fotos do item, etiqueta/part number, embalagem).</li>
+        <li>Envie tudo por e-mail aos <b>Supervisores</b>, para o armazém verificar. Não fale direto com o armazém.</li>
+        <li>Confirmado o erro, crie o <b>RMA para o SKU que está no pedido/IF</b> (não o que o cliente recebeu), com etiqueta de retorno para o armazém que errou (AZ ou ATL).</li>
+        <li>Crie um <b>Replacement Order</b> com o item correto.</li>
+      </ol>
+      <h4>2. SKU errado no próprio pedido</h4>
+      <table>
+        <tr><th>Erro de quem?</th><th>O que enviar</th><th>Restocking fee</th></tr>
+        <tr><td>JEM (Sales)</td><td>RMA + etiqueta</td><td>Não</td></tr>
+        <tr><td>Cliente</td><td>Só o RMA</td><td>Sim</td></tr>
+      </table>
+      <div class="img-ph">os prints do KB ligados à ficha aparecem aqui (clique amplia)</div>
+      <div class="src">
+        <span class="chip">WF-01 · Wrong Item Shipped</span>
+        <span class="chip">Quick Decision Guide · wrong item</span>
+        <span class="chip">RC-01 · restocking fees</span>
+      </div>
+      <div class="actions"><span>👍</span><span>👎</span><span>Copiar</span><span>Abrir no KB</span></div>
+    </div>
+
+    <div class="me">qual o email do time de AR?</div>
+    <div class="bot missing">
+      <span class="tag">NÃO ESTÁ NO KB</span><br>
+      O KB menciona que o time de AR deve ficar em cópia nas respostas sobre crédito, mas <b>o e-mail ainda não foi preenchido</b> na base (v4.39). Confirme com seu supervisor.
+      <div class="src"><span class="chip">RC-04 · Refunds</span></div>
+      <div class="actions"><span>👍</span><span>👎</span><span>Copiar</span></div>
+    </div>
+  </div>
+  <div class="input"><input placeholder="Pergunte em português ou inglês..."><button>➤</button></div>
+  <div class="foot">Respostas geradas por IA a partir do KB do CS. Confira os casos sensíveis.</div>
+</div>
+
+<div class="bubble" onclick="toggle()" title="CS Assistant (Ctrl+Shift+Espaço)">
+  <svg viewBox="0 0 24 24"><path d="M12 3C6.5 3 2 6.9 2 11.7c0 2.4 1.1 4.6 3 6.2-.2 1.4-.9 2.7-1.9 3.6 1.9-.1 3.7-.8 5.1-2 1.2.4 2.5.6 3.8.6 5.5 0 10-3.9 10-8.7S17.5 3 12 3zm-4 9.9a1.2 1.2 0 110-2.4 1.2 1.2 0 010 2.4zm4 0a1.2 1.2 0 110-2.4 1.2 1.2 0 010 2.4zm4 0a1.2 1.2 0 110-2.4 1.2 1.2 0 010 2.4z"/></svg>
+</div>
+
+<div class="tray-menu" id="tray">
+  <div>Abrir CS Assistant</div>
+  <div>Mostrar bolha na tela ✓</div>
+  <div>Iniciar com o Windows ✓</div>
+  <div class="sep"></div>
+  <div>Sair</div>
+</div>
+<div class="taskbar">
+  <span>PT-BR</span>
+  <div class="tray-icon" onclick="document.getElementById('tray').style.display = document.getElementById('tray').style.display==='block'?'none':'block'">CS</div>
+  <span>10:42<br>10/12/2026</span>
+</div>
+
+<script>
+function toggle(){document.getElementById('panel').classList.toggle('closed')}
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.code==='Space')toggle()});
+</script>
+</body>
+</html>
